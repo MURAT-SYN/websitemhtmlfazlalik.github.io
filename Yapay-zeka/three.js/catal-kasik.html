@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three.js Çatal Kaşık</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #b9d8ef;
+        font-family: Arial, sans-serif;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .label {
+        position: fixed;
+        left: 18px;
+        bottom: 16px;
+        color: white;
+        font-size: 14px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        user-select: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="label">Fareyi sürükle: dönüştür · Tekerlek: yakınlaştır</div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xb9d8ef);
+
+      const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(6.8, 7.2, 10.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 2.6, 0);
+      controls.enableDamping = true;
+      controls.update();
+
+      scene.add(new THREE.HemisphereLight(0xe6f4ff, 0x765941, 2.2));
+
+      const sun = new THREE.DirectionalLight(0xfff1d6, 3);
+      sun.position.set(-5, 8, 6);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      scene.add(sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(7, 64),
+        new THREE.MeshStandardMaterial({ color: 0x8ebd78, roughness: 1 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const set = new THREE.Group();
+      set.position.set(0, 0.12, 0);
+      set.rotation.x = -0.12;
+      scene.add(set);
+
+      const metal = new THREE.MeshStandardMaterial({
+        color: 0xcbd2d5,
+        roughness: 0.18,
+        metalness: 0.9
+      });
+      const metalDark = new THREE.MeshStandardMaterial({
+        color: 0x9da7aa,
+        roughness: 0.22,
+        metalness: 0.75
+      });
+
+      function addMesh(geometry, material, position, rotation = [0, 0, 0], scale = [1, 1, 1]) {
+        const part = new THREE.Mesh(geometry, material);
+        part.position.set(...position);
+        part.rotation.set(...rotation);
+        part.scale.set(...scale);
+        part.castShadow = true;
+        part.receiveShadow = true;
+        set.add(part);
+        return part;
+      }
+
+      // Çatal sapı
+      addMesh(
+        new THREE.CapsuleGeometry(0.11, 3.0, 8, 14),
+        metal,
+        [-1.15, 2.15, 0],
+        [0, 0, 0],
+        [1, 1, 0.42]
+      );
+
+      addMesh(
+        new THREE.BoxGeometry(0.72, 0.16, 0.12),
+        metal,
+        [-1.15, 3.55, 0]
+      );
+
+      for (let i = 0; i < 4; i++) {
+        addMesh(
+          new THREE.CapsuleGeometry(0.07, 1.12, 6, 10),
+          metal,
+          [-1.48 + i * 0.22, 4.25, 0],
+          [0, 0, 0],
+          [1, 1, 0.42]
+        );
+      }
+
+      // Kaşık sapı
+      addMesh(
+        new THREE.CapsuleGeometry(0.12, 3.0, 8, 14),
+        metal,
+        [1.15, 2.15, 0],
+        [0, 0, 0],
+        [1, 1, 0.45]
+      );
+
+      // Boynu
+      addMesh(
+        new THREE.CapsuleGeometry(0.09, 0.58, 6, 10),
+        metal,
+        [1.15, 3.82, 0],
+        [0, 0, 0],
+        [1, 1, 0.5]
+      );
+
+      // Açık çukur kaseli gerçek kaşık profili
+      const bowlProfile = [
+        new THREE.Vector2(0.00, -0.32),
+        new THREE.Vector2(0.24, -0.34),
+        new THREE.Vector2(0.58, -0.26),
+        new THREE.Vector2(0.86, -0.12),
+        new THREE.Vector2(0.94, 0.08),
+        new THREE.Vector2(0.82, 0.24),
+        new THREE.Vector2(0.48, 0.34),
+        new THREE.Vector2(0.00, 0.38)
+      ];
+      const spoonBowl = addMesh(
+        new THREE.LatheGeometry(bowlProfile, 36),
+        metal,
+        [1.15, 4.55, 0.08],
+        [Math.PI / 2, 0, -0.08],
+        [1.30, 0.66, 1.08]
+      );
+
+      // İç çukur gölgesi
+      addMesh(
+        new THREE.CircleGeometry(0.76, 32),
+        new THREE.MeshStandardMaterial({
+          color: 0x87979b,
+          roughness: 0.16,
+          metalness: 0.84,
+          side: THREE.DoubleSide
+        }),
+        [1.15, 4.55, 0.35],
+        [-0.18, 0, -0.08],
+        [1.28, 0.58, 1]
+      );
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+    </script>
+  </body>
+</html>

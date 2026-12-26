@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three.js Kedi</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #b9d8ef;
+        font-family: Arial, sans-serif;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .label {
+        position: fixed;
+        left: 18px;
+        bottom: 16px;
+        color: white;
+        font-size: 14px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        user-select: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="label">Fareyi sürükle: dönüştür · Tekerlek: yakınlaştır</div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xb9d8ef);
+      scene.fog = new THREE.Fog(0xb9d8ef, 12, 24);
+
+      const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(5.8, 4.1, 8);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 2.5, 0);
+      controls.enableDamping = true;
+      controls.minDistance = 5;
+      controls.maxDistance = 16;
+      controls.update();
+
+      scene.add(new THREE.HemisphereLight(0xe6f4ff, 0x765941, 2.2));
+
+      const sun = new THREE.DirectionalLight(0xfff1d6, 3);
+      sun.position.set(-5, 8, 6);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.left = -6;
+      sun.shadow.camera.right = 6;
+      sun.shadow.camera.top = 8;
+      sun.shadow.camera.bottom = -2;
+      scene.add(sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(7, 64),
+        new THREE.MeshStandardMaterial({ color: 0x8ebd78, roughness: 1 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const cat = new THREE.Group();
+      cat.position.y = 0.05;
+      scene.add(cat);
+
+      const fur = new THREE.MeshStandardMaterial({ color: 0xb5a48f, roughness: 0.92 });
+      const furLight = new THREE.MeshStandardMaterial({ color: 0xddd2c2, roughness: 0.92 });
+      const furDark = new THREE.MeshStandardMaterial({ color: 0x756d62, roughness: 0.92 });
+      const pink = new THREE.MeshStandardMaterial({ color: 0xd89f9a, roughness: 0.8 });
+      const eye = new THREE.MeshStandardMaterial({ color: 0x9ab45a, roughness: 0.45 });
+      const pupil = new THREE.MeshStandardMaterial({ color: 0x171711, roughness: 0.35 });
+      const whisker = new THREE.MeshStandardMaterial({ color: 0xf2eee5, roughness: 0.7 });
+
+      function addMesh(geometry, material, position, rotation = [0, 0, 0], scale = [1, 1, 1]) {
+        const part = new THREE.Mesh(geometry, material);
+        part.position.set(...position);
+        part.rotation.set(...rotation);
+        part.scale.set(...scale);
+        part.castShadow = true;
+        part.receiveShadow = true;
+        cat.add(part);
+        return part;
+      }
+
+      // Oturan gövde
+      addMesh(
+        new THREE.SphereGeometry(1.25, 32, 24),
+        fur,
+        [0, 1.78, 0],
+        [0, 0, 0],
+        [0.92, 1.45, 0.78]
+      );
+
+      // Göğüs
+      addMesh(
+        new THREE.SphereGeometry(0.88, 28, 20),
+        furLight,
+        [0, 2.0, 0.74],
+        [0, 0, 0],
+        [0.78, 1.18, 0.32]
+      );
+
+      // Pati tabanları
+      addMesh(
+        new THREE.SphereGeometry(0.52, 20, 12),
+        fur,
+        [-0.78, 0.52, 0.42],
+        [0, 0, 0],
+        [1.15, 0.5, 1]
+      );
+      addMesh(
+        new THREE.SphereGeometry(0.52, 20, 12),
+        fur,
+        [0.78, 0.52, 0.42],
+        [0, 0, 0],
+        [1.15, 0.5, 1]
+      );
+
+      // Oturan arka bacaklar
+      addMesh(
+        new THREE.SphereGeometry(0.72, 24, 16),
+        fur,
+        [-0.78, 1.2, -0.48],
+        [0, 0, 0.2],
+        [0.75, 1.25, 0.95]
+      );
+      addMesh(
+        new THREE.SphereGeometry(0.72, 24, 16),
+        fur,
+        [0.78, 1.2, -0.48],
+        [0, 0, -0.2],
+        [0.75, 1.25, 0.95]
+      );
+
+      // Kuyruk
+      const tailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.75, 1.15, -0.55),
+        new THREE.Vector3(1.55, 0.95, -0.62),
+        new THREE.Vector3(1.85, 0.48, -0.28),
+        new THREE.Vector3(1.58, 0.18, 0.32)
+      ]);
+      const tail = addMesh(
+        new THREE.TubeGeometry(tailCurve, 24, 0.22, 10, false),
+        furDark,
+        [0, 0, 0]
+      );
+
+      // Baş
+      addMesh(
+        new THREE.SphereGeometry(1.15, 32, 24),
+        fur,
+        [0, 3.45, 0.18],
+        [0, 0, 0],
+        [1, 0.88, 0.88]
+      );
+
+      // Yanak kılları
+      addMesh(
+        new THREE.SphereGeometry(0.52, 20, 12),
+        fur,
+        [-0.78, 3.25, 0.72],
+        [0, 0, 0],
+        [0.9, 0.72, 0.55]
+      );
+      addMesh(
+        new THREE.SphereGeometry(0.52, 20, 12),
+        fur,
+        [0.78, 3.25, 0.72],
+        [0, 0, 0],
+        [0.9, 0.72, 0.55]
+      );
+
+      // Kulaklar
+      addMesh(
+        new THREE.ConeGeometry(0.54, 1.15, 3),
+        fur,
+        [-0.75, 4.35, 0.05],
+        [0, 0, -0.12]
+      );
+      addMesh(
+        new THREE.ConeGeometry(0.54, 1.15, 3),
+        fur,
+        [0.75, 4.35, 0.05],
+        [0, 0, 0.12]
+      );
+      addMesh(
+        new THREE.ConeGeometry(0.32, 0.7, 3),
+        pink,
+        [-0.75, 4.31, 0.28],
+        [0, 0, -0.12],
+        [1, 1, 0.35]
+      );
+      addMesh(
+        new THREE.ConeGeometry(0.32, 0.7, 3),
+        pink,
+        [0.75, 4.31, 0.28],
+        [0, 0, 0.12],
+        [1, 1, 0.35]
+      );
+
+      // Gözler
+      addMesh(
+        new THREE.SphereGeometry(0.23, 20, 12),
+        eye,
+        [-0.38, 3.55, 1.19],
+        [0, 0, 0],
+        [1.12, 1.22, 0.28]
+      );
+      addMesh(
+        new THREE.SphereGeometry(0.23, 20, 12),
+        eye,
+        [0.38, 3.55, 1.19],
+        [0, 0, 0],
+        [1.12, 1.22, 0.28]
+      );
+      addMesh(
+        new THREE.SphereGeometry(0.105, 16, 10),
+        pupil,
+        [-0.38, 3.55, 1.255],
+        [0, 0, 0],
+        [0.48, 1.2, 0.22]
+      );
+      addMesh(
+        new THREE.SphereGeometry(0.105, 16, 10),
+        pupil,
+        [0.38, 3.55, 1.255],
+        [0, 0, 0],
+        [0.48, 1.2, 0.22]
+      );
+
+      // Göz parıltısı
+      const eyeHighlight = new THREE.MeshBasicMaterial({ color: 0xf8fff5 });
+      addMesh(
+        new THREE.SphereGeometry(0.028, 10, 8),
+        eyeHighlight,
+        [-0.42, 3.61, 1.27],
+        [0, 0, 0],
+        [1, 1, 0.25]
+      );
+      addMesh(
+        new THREE.SphereGeometry(0.028, 10, 8),
+        eyeHighlight,
+        [0.34, 3.61, 1.27],
+        [0, 0, 0],
+        [1, 1, 0.25]
+      );
+
+      // Burun
+      addMesh(
+        new THREE.ConeGeometry(0.13, 0.18, 16),
+        pink,
+        [0, 3.25, 1.08],
+        [Math.PI / 2, 0, 0]
+      );
+
+      // Bıyıklar
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          const curve = new THREE.Curve();
+          const points = [
+            new THREE.Vector3(side * 0.18, 3.15 - i * 0.05, 1.08),
+            new THREE.Vector3(side * 0.75, 3.12 - i * 0.11, 1.22),
+            new THREE.Vector3(side * 1.25, 3.08 - i * 0.18, 1.12)
+          ];
+          const lineCurve = new THREE.CatmullRomCurve3(points);
+          addMesh(
+            new THREE.TubeGeometry(lineCurve, 10, 0.012, 6, false),
+            whisker,
+            [0, 0, 0]
+          );
+        }
+      }
+
+      // Ağız
+      addMesh(
+        new THREE.TorusGeometry(0.16, 0.018, 6, 16, Math.PI),
+        furDark,
+        [-0.12, 3.11, 1.06],
+        [0, 0, Math.PI]
+      );
+      addMesh(
+        new THREE.TorusGeometry(0.16, 0.018, 6, 16, Math.PI),
+        furDark,
+        [0.12, 3.11, 1.06],
+        [0, 0, 0]
+      );
+
+      // Çim parçacıkları
+      const grassMaterial = new THREE.MeshStandardMaterial({
+        color: 0x739e5d,
+        roughness: 1
+      });
+      for (let i = 0; i < 80; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2 + Math.random() * 4.2;
+        addMesh(
+          new THREE.ConeGeometry(0.025, 0.15 + Math.random() * 0.16, 5),
+          grassMaterial,
+          [Math.cos(angle) * radius, 0.09, Math.sin(angle) * radius],
+          [0, Math.random() * Math.PI, (Math.random() - 0.5) * 0.25]
+        );
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+    </script>
+  </body>
+</html>

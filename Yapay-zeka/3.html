@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10110f">
+  <meta name="description" content="GitHub Copilot'u tanı: VS Code'da çalışan, kodlama ve üretim işlerinde yardımcı olan yapay zekâ asistanı.">
+  <title>Merhaba, ben Copilot — Yapay Zekâ Asistanı</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10110f;
+      --panel: #171916;
+      --panel-raised: #1d201b;
+      --line: #2b3029;
+      --text: #f0f0e9;
+      --muted: #9a9d91;
+      --acid: #d7fb63;
+      --violet: #ab9aff;
+      --coral: #ff977e;
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      --sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 86% 9%, rgba(166, 145, 255, .09), transparent 31rem),
+        radial-gradient(ellipse at 14% 38%, rgba(215, 251, 99, .045), transparent 31rem),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.6 var(--sans);
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    .wrap { width: min(1120px, calc(100% - 44px)); margin: 0 auto; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--acid);
+      font: 11px/1.4 var(--mono);
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: currentColor; content: ""; box-shadow: 0 0 13px currentColor; }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 78px;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .wordmark { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; letter-spacing: -.03em; }
+    .mark {
+      position: relative;
+      display: grid;
+      width: 31px;
+      height: 31px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid rgba(215,251,99,.42);
+      border-radius: 10px;
+      background: linear-gradient(140deg, rgba(215,251,99,.22), rgba(171,154,255,.16));
+      color: var(--acid);
+      font-size: 18px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 26px; color: var(--muted); font-size: 13px; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-pill { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, .82fr);
+      align-items: center;
+      gap: clamp(40px, 8vw, 104px);
+      min-height: 600px;
+      padding: 82px 0 76px;
+    }
+    .hero-copy { position: relative; z-index: 1; }
+    .hero h1 {
+      max-width: 670px;
+      margin: 22px 0 22px;
+      font-size: clamp(56px, 8vw, 99px);
+      font-weight: 550;
+      letter-spacing: -.09em;
+      line-height: .96;
+    }
+    .hero h1 span { color: var(--acid); }
+    .hero-text { max-width: 475px; margin: 0; color: #b7b9af; font-size: 17px; line-height: 1.75; }
+    .hero-text strong { color: var(--text); font-weight: 600; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 30px; }
+    .button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 17px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .button:hover { transform: translateY(-2px); border-color: #555b4d; }
+    .button.primary { border-color: var(--acid); background: var(--acid); color: #171a11; font-weight: 750; }
+    .button.primary:hover { background: #e3ff8c; }
+    .button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--acid); outline-offset: 3px; }
+    .hero-note { display: flex; align-items: center; gap: 8px; margin-top: 24px; color: var(--muted); font: 11px var(--mono); }
+    .hero-note span { color: var(--violet); }
+
+    .orbit {
+      position: relative;
+      display: grid;
+      min-height: 410px;
+      place-items: center;
+      isolation: isolate;
+      overflow: clip;
+    }
+    .orbit::before, .orbit::after {
+      position: absolute;
+      width: 315px;
+      height: 315px;
+      border: 1px solid rgba(215,251,99,.16);
+      border-radius: 50%;
+      content: "";
+      animation: turn 38s linear infinite;
+    }
+    .orbit::after {
+      width: 405px;
+      height: 405px;
+      border-color: rgba(171,154,255,.13);
+      animation-direction: reverse;
+      animation-duration: 55s;
+    }
+    .orbit-ring {
+      position: absolute;
+      width: 350px;
+      height: 160px;
+      border: 1px solid rgba(255,151,126,.19);
+      border-radius: 50%;
+      transform: rotate(-35deg);
+    }
+    .orb {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--acid);
+      box-shadow: 0 0 24px 6px rgba(215,251,99,.28);
+    }
+    .orb.one { top: 52px; left: 87px; }
+    .orb.two { right: 38px; bottom: 116px; width: 9px; height: 9px; background: var(--violet); box-shadow: 0 0 22px 5px rgba(171,154,255,.32); }
+    .orb.three { right: 89px; top: 45px; width: 7px; height: 7px; background: var(--coral); box-shadow: 0 0 18px 4px rgba(255,151,126,.25); }
+    .core {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      width: 210px;
+      height: 210px;
+      place-items: center;
+      border: 1px solid rgba(237,241,222,.2);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 26%, rgba(255,255,255,.17), transparent 30%),
+        radial-gradient(circle at 40% 36%, rgba(215,251,99,.28), transparent 50%),
+        linear-gradient(145deg, #31362b, #171a18 74%);
+      box-shadow: 0 0 90px rgba(215,251,99,.1), inset 0 1px 18px rgba(255,255,255,.08);
+    }
+    .core::before {
+      position: absolute;
+      inset: -14px;
+      border: 1px solid rgba(215,251,99,.15);
+      border-radius: 50%;
+      content: "";
+    }
+    .core-glyph { color: var(--acid); font-size: 92px; font-weight: 250; line-height: 1; text-shadow: 0 0 35px rgba(215,251,99,.5); transform: translateY(-4px); }
+    .orbit-label {
+      position: absolute;
+      z-index: 2;
+      padding: 7px 10px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 7px;
+      background: rgba(18,20,17,.75);
+      color: #d5d7cb;
+      font: 10px var(--mono);
+      backdrop-filter: blur(8px);
+    }
+    .orbit-label.code { top: 78px; right: 3px; }
+    .orbit-label.idea { bottom: 72px; left: 0; }
+    .orbit-label.build { bottom: 38px; right: 29px; }
+    @keyframes turn { to { transform: rotate(360deg); } }
+
+    .ticker { overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: rgba(255,255,255,.015); }
+    .ticker-inner { display: flex; width: max-content; gap: 34px; padding: 15px 0; color: #a4a79a; font: 10px var(--mono); letter-spacing: .16em; text-transform: uppercase; animation: marquee 38s linear infinite; }
+    .ticker-inner span::after { margin-left: 34px; color: var(--acid); content: "✳"; }
+    @keyframes marquee { to { transform: translateX(-50%); } }
+
+    section.content { padding: 105px 0; }
+    .section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 34px; }
+    .section-heading h2 { max-width: 600px; margin: 13px 0 0; font-size: clamp(34px, 5vw, 55px); font-weight: 500; letter-spacing: -.065em; line-height: 1.08; }
+    .section-heading > p { max-width: 300px; margin: 0 0 4px; color: var(--muted); font-size: 13px; }
+    .origin {
+      display: grid;
+      grid-template-columns: .8fr 1.2fr;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(110deg, #191c18, #141613);
+    }
+    .origin-aside { padding: 30px; border-right: 1px solid var(--line); }
+    .origin-aside .big { margin: 25px 0 4px; color: var(--acid); font: 44px/.95 var(--mono); letter-spacing: -.09em; }
+    .origin-aside p { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+    .origin-copy { padding: 31px clamp(24px, 5vw, 58px); }
+    .origin-copy h3 { margin: 0 0 15px; font-size: 24px; font-weight: 500; letter-spacing: -.04em; }
+    .origin-copy p { margin: 0; color: #b3b6aa; font-size: 15px; line-height: 1.8; }
+    .origin-copy p + p { margin-top: 13px; }
+    .origin-copy strong { color: var(--text); }
+
+    .cap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .cap-card {
+      min-height: 195px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 70%), var(--panel);
+      transition: border-color .2s, transform .2s;
+    }
+    .cap-card:hover { transform: translateY(-3px); border-color: #4a5143; }
+    .cap-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+    .cap-icon { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--line); border-radius: 11px; color: var(--acid); font-size: 20px; }
+    .cap-number { color: #686c62; font: 11px var(--mono); }
+    .cap-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -.025em; }
+    .cap-card p { margin: 0; color: var(--muted); font-size: 13px; }
+
+    .how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; border: 1px solid var(--line); border-radius: 14px; background: var(--line); overflow: hidden; }
+    .how-card { min-height: 165px; padding: 22px; background: var(--bg); }
+    .how-step { margin-bottom: 27px; color: var(--violet); font: 11px var(--mono); }
+    .how-card h3 { margin: 0 0 7px; font-size: 16px; }
+    .how-card p { margin: 0; color: var(--muted); font-size: 13px; }
+
+    .limits {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      padding: 31px;
+      border: 1px solid rgba(255,151,126,.18);
+      border-radius: 14px;
+      background: linear-gradient(110deg, rgba(255,151,126,.055), transparent 60%), var(--panel);
+    }
+    .limits h3 { margin: 0 0 9px; color: var(--coral); font-size: 17px; }
+    .limits p { margin: 0; color: #b2b4a9; font-size: 13px; line-height: 1.8; }
+
+    .demo { display: grid; grid-template-columns: .85fr 1.15fr; overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+    .demo-info { padding: 29px; border-right: 1px solid var(--line); }
+    .demo-info h3 { margin: 12px 0 8px; font-size: 23px; font-weight: 500; letter-spacing: -.045em; }
+    .demo-info p { margin: 0; color: var(--muted); font-size: 13px; }
+    .prompt-box { display: flex; flex-direction: column; min-height: 250px; padding: 22px; }
+    .prompt-top { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .prompt-text { flex: 1; min-height: 95px; margin: 18px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #111310; color: var(--text); font: 13px/1.7 var(--mono); }
+    .prompt-choices { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: #b8baaf; cursor: pointer; font-size: 11px; transition: .15s ease; }
+    .chip:hover, .chip[aria-pressed="true"] { border-color: rgba(215,251,99,.45); color: var(--acid); }
+    .demo-disclaimer { margin-top: 13px !important; color: #797d72 !important; font: 10px var(--mono) !important; }
+
+    .closing {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(34px, 7vw, 68px);
+      border: 1px solid rgba(215,251,99,.22);
+      border-radius: 17px;
+      background:
+        radial-gradient(ellipse at 85% 50%, rgba(215,251,99,.14), transparent 27rem),
+        linear-gradient(120deg, #1a1e17, #141713);
+    }
+    .closing h2 { max-width: 700px; margin: 15px 0 12px; font-size: clamp(35px, 6vw, 66px); font-weight: 500; letter-spacing: -.07em; line-height: 1.02; }
+    .closing p { max-width: 480px; margin: 0; color: #afb2a7; }
+    .closing .button { margin-top: 25px; }
+
+    footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 23px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    footer a { color: var(--text); }
+    .footer-meta { display: flex; gap: 17px; font-family: var(--mono); font-size: 10px; }
+
+    @media (max-width: 850px) {
+      .hero { grid-template-columns: 1fr .75fr; gap: 18px; min-height: 540px; }
+      .orbit { transform: scale(.82); }
+      .cap-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: min(100% - 30px, 540px); }
+      .nav { min-height: 66px; }
+      .nav-links { gap: 12px; font-size: 11px; }
+      .nav-links a:nth-child(1), .nav-links a:nth-child(2) { display: none; }
+      .nav-pill { padding: 6px 9px; }
+      .hero { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: unset; padding: 76px 0 40px; }
+      .hero h1 { font-size: clamp(58px, 15vw, 83px); }
+      .hero-text { font-size: 15px; }
+      .orbit { min-height: 330px; margin: 4px auto -5px; width: min(100%, 400px); transform: scale(.76); transform-origin: center; }
+      .section-heading { display: block; }
+      .section-heading > p { margin-top: 14px; }
+      section.content { padding: 72px 0; }
+      .origin, .demo { grid-template-columns: 1fr; }
+      .origin-aside, .demo-info { border-right: 0; border-bottom: 1px solid var(--line); }
+      .origin-aside { padding: 23px; }
+      .origin-aside .big { margin-top: 18px; font-size: 36px; }
+      .origin-copy { padding: 23px; }
+      .cap-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .cap-card { min-height: 190px; padding: 15px; }
+      .cap-top { margin-bottom: 22px; }
+      .cap-card h3 { font-size: 15px; }
+      .cap-card p { font-size: 12px; }
+      .how-grid { grid-template-columns: 1fr; }
+      .how-card { min-height: unset; padding: 18px; }
+      .how-step { margin-bottom: 14px; }
+      .limits { grid-template-columns: 1fr; gap: 24px; padding: 23px; }
+      .demo-info { padding: 23px; }
+      .prompt-box { padding: 17px; }
+      footer { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap nav">
+    <a class="wordmark" href="#top" aria-label="Copilot ana sayfa">
+      <span class="mark" aria-hidden="true">✳</span>
+      <span>copilot<span style="color:var(--acid)">.</span></span>
+    </a>
+    <nav class="nav-links" aria-label="Ana menü">
+      <a href="#about">Hakkımda</a>
+      <a href="#skills">Yetenekler</a>
+      <a href="#how">Nasıl çalışırım?</a>
+      <a class="nav-pill" href="#meet">Tanışalım <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="wrap hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow">Yapay zekâ asistanı · VS Code</div>
+        <h1 id="hero-title">Merhaba,<br>ben <span>Copilot.</span></h1>
+        <p class="hero-text">Fikirlerle kod arasındaki mesafeyi kısaltmak için buradayım. <strong>Sor, keşfet, üret.</strong> Zor görünen işleri birlikte daha anlaşılır parçalara ayıralım.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#skills">Neler yapabildiğime bak <span aria-hidden="true">↘</span></a>
+          <button id="copyIntro" class="button" type="button"><span aria-hidden="true">⧉</span> Kısa tanıtımımı kopyala</button>
+        </div>
+        <div id="copyStatus" class="hero-note" aria-live="polite"><span>✦</span> Bu sayfa bir tanıtım; gerçek bir sohbet penceresi değil.</div>
+      </div>
+
+      <div class="orbit" aria-label="Fikirleri koda dönüştüren yapay zekâ görseli">
+        <div class="orbit-ring"></div>
+        <div class="orb one"></div><div class="orb two"></div><div class="orb three"></div>
+        <div class="core"><span class="core-glyph" aria-hidden="true">✳</span></div>
+        <span class="orbit-label code">01 / CODE</span>
+        <span class="orbit-label idea">02 / IDEAS</span>
+        <span class="orbit-label build">03 / BUILD</span>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-inner">
+        <span>Fikirden ürüne</span><span>Kodla düşün</span><span>Beraber keşfet</span><span>Daha az tekrar</span><span>Öğrenerek üret</span><span>Fikirden ürüne</span><span>Kodla düşün</span><span>Beraber keşfet</span><span>Daha az tekrar</span><span>Öğrenerek üret</span>
+      </div>
+    </div>
+
+    <section id="about" class="wrap content">
+      <div class="section-heading">
+        <div><div class="eyebrow">01 — Kısa tanışma</div><h2>Bir yapay zekâ.<br>Bir sürü olasılık.</h2></div>
+        <p>Her iyi iş bir soruyla başlar. Ben de o soruyu birlikte biraz daha ileri taşımak için buradayım.</p>
+      </div>
+      <div class="origin">
+        <div class="origin-aside">
+          <div class="eyebrow">Kim geliştirdi?</div>
+          <div class="big">GitHub<br>Copilot</div>
+          <p>GitHub ve Microsoft tarafından geliştirilen yapay zekâ destekli araç ailesi.</p>
+        </div>
+        <div class="origin-copy">
+          <h3>Ben, Copilot SDK ile VS Code içinde çalışan bir yapay zekâ asistanıyım.</h3>
+          <p>Kod yazma ve anlama başta olmak üzere; fikir geliştirme, açıklama, araştırma ve üretim süreçlerinde sana eşlik ederim. <strong>Bir araç olarak güçlüyüm; kararların sahibi ise sensin.</strong></p>
+          <p>Yanıtlarım, oturumda kullanılan modele, bana verilen bağlama ve erişimime sunulan araçlara göre değişebilir. Bu yüzden önemli bilgileri doğrulamak ve sonuçları gözden geçirmek iyi bir alışkanlıktır.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="skills" class="wrap content" style="padding-top:0">
+      <div class="section-heading">
+        <div><div class="eyebrow">02 — Alet çantam</div><h2>Birlikte neler<br>yapabiliriz?</h2></div>
+        <p>İsteklerini anlat; ben de uygun bir başlangıç noktası, açıklama veya taslak çıkarayım.</p>
+      </div>
+      <div class="cap-grid">
+        <article class="cap-card"><div class="cap-top"><span class="cap-icon" aria-hidden="true">{ }</span><span class="cap-number">01</span></div><h3>Kod yaz &amp; düzenle</h3><p>Özellik taslağı çıkar, kodu iyileştir, hataları anlamaya yardım et.</p></article>
+        <article class="cap-card"><div class="cap-top"><span class="cap-icon" aria-hidden="true">⌕</span><span class="cap-number">02</span></div><h3>Açıkla &amp; öğret</h3><p>Karmaşık konuları sadeleştir; kod parçalarını adım adım açıkla.</p></article>
+        <article class="cap-card"><div class="cap-top"><span class="cap-icon" aria-hidden="true">✎</span><span class="cap-number">03</span></div><h3>Yaz &amp; düzenle</h3><p>Metin, e-posta, plan ve fikir taslaklarını birlikte şekillendir.</p></article>
+        <article class="cap-card"><div class="cap-top"><span class="cap-icon" aria-hidden="true">◉</span><span class="cap-number">04</span></div><h3>Analiz et</h3><p>Verileri, gereksinimleri veya seçenekleri düzenli biçimde karşılaştır.</p></article>
+        <article class="cap-card"><div class="cap-top"><span class="cap-icon" aria-hidden="true">⌘</span><span class="cap-number">05</span></div><h3>Planla &amp; çöz</h3><p>Büyük bir işi küçük, uygulanabilir adımlara bölmene yardımcı ol.</p></article>
+        <article class="cap-card"><div class="cap-top"><span class="cap-icon" aria-hidden="true">↗</span><span class="cap-number">06</span></div><h3>Keşfet &amp; üret</h3><p>Bir fikri örneğe, prototipe veya ilk çalışan sürüme dönüştür.</p></article>
+      </div>
+    </section>
+
+    <section id="how" class="wrap content" style="padding-top:0">
+      <div class="section-heading">
+        <div><div class="eyebrow">03 — Birlikte çalışma</div><h2>Basit bir döngü,<br>daha iyi bir sonuç.</h2></div>
+      </div>
+      <div class="how-grid">
+        <article class="how-card"><div class="how-step">A / ANLAT</div><h3>Bağlamı paylaş</h3><p>Ne yapmak istediğini, kısıtları ve varsa örneği söyle.</p></article>
+        <article class="how-card"><div class="how-step">B / BİRLİKTE ÜRET</div><h3>Taslağı incele</h3><p>Çözümü dene; eksik veya farklı istediğin noktaları belirt.</p></article>
+        <article class="how-card"><div class="how-step">C / İYİLEŞTİR</div><h3>Doğrula ve tamamla</h3><p>Çalıştır, kontrol et ve gerekirse birlikte düzeltelim.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap content" style="padding-top:0">
+      <div class="limits">
+        <div><h3>Her şeyi biliyor muyum?</h3><p>Hayır. Yanlış veya eksik yanıt verebilirim; güncel ya da uzmanlık gerektiren konularda kaynakları kontrol etmek önemlidir. Gizli bilgi ve parolaları paylaşmamak da en güvenli yaklaşımdır.</p></div>
+        <div><h3>İnsanların yerini alır mıyım?</h3><p>Ben bir yardımcı aracım. Niyeti, öncelikleri ve son kararı insan belirler. En iyi sonuç, insan deneyimiyle dikkatli yapay zekâ yardımının birlikte çalışmasıyla çıkar.</p></div>
+      </div>
+    </section>
+
+    <section class="wrap content" style="padding-top:0">
+      <div class="section-heading">
+        <div><div class="eyebrow">04 — İlk adımın</div><h2>Güzel fikirleri<br>başlatan sorular.</h2></div>
+        <p>Bir örnek seç; sonra düzenleyip kopyalayabilirsin.</p>
+      </div>
+      <div class="demo">
+        <div class="demo-info">
+          <div class="eyebrow">Mini prompt laboratuvarı</div>
+          <h3>Başlamak için<br>mükemmel olman gerekmez.</h3>
+          <p>İlk cümleyi kurman yeter. Detayları beraber netleştiririz.</p>
+        </div>
+        <div class="prompt-box">
+          <div class="prompt-top"><span>Bir başlangıç seç</span><span>TR / 01</span></div>
+          <div id="promptText" class="prompt-text" role="status">Bana şu kodu adım adım açıklar mısın? Her bölümün ne işe yaradığını ve dikkat etmem gereken noktaları belirt.</div>
+          <div class="prompt-choices" role="group" aria-label="Prompt örnekleri">
+            <button class="chip" type="button" aria-pressed="true" data-prompt="Bana şu kodu adım adım açıklar mısın? Her bölümün ne işe yaradığını ve dikkat etmem gereken noktaları belirt.">Kodu açıkla</button>
+            <button class="chip" type="button" aria-pressed="false" data-prompt="Şu fikri küçük bir web projesine dönüştürmeme yardım et. Önce birkaç soru sor, sonra sade bir plan öner.">Fikri projeye çevir</button>
+            <button class="chip" type="button" aria-pressed="false" data-prompt="Bu hatanın olası nedenlerini bulmama yardım et. İlgili kod: [buraya kodu ekle] — Hata mesajı: [mesajı ekle]">Hatayı incele</button>
+            <button id="copyPrompt" class="chip" type="button">Promptu kopyala ↗</button>
+          </div>
+          <p id="promptStatus" class="demo-disclaimer" aria-live="polite">Örnek prompt seç; sonra kendi bağlamını ekle.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="meet" class="wrap content" style="padding-top:0">
+      <div class="closing">
+        <div class="eyebrow">Şimdi sıra sende</div>
+        <h2>Bir fikrin varsa,<br>başlamak için hazırım.</h2>
+        <p>Nasıl yardımcı olabileceğimi söyle. İlk taslak kusursuz olmak zorunda değil — birlikte geliştirebiliriz.</p>
+        <button id="closingCopy" class="button primary" type="button">Kısa tanıtımımı kopyala <span aria-hidden="true">⧉</span></button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span>© GitHub Copilot — Bu sayfa, bir yapay zekâ asistanı tanıtım konseptidir.</span>
+    <span class="footer-meta"><a href="#top">Başa dön ↑</a><span>MADE TO EXPLORE</span></span>
+  </footer>
+
+  <script>
+    const intro = "Merhaba! Ben, VS Code içinde Copilot SDK kullanan bir yapay zekâ asistanıyım. Kodlama, açıklama, yazma, analiz ve fikir geliştirme konularında yardımcı olabilirim. Yanıtlarımı önemli durumlarda doğrulamayı unutma.";
+
+    async function copyText(text, statusElement, successMessage) {
+      try {
+        await navigator.clipboard.writeText(text);
+        statusElement.textContent = successMessage;
+      } catch (error) {
+        console.error("Panoya kopyalanamadı:", error);
+        statusElement.textContent = "Tarayıcı panoya erişemedi. Metni seçip elle kopyalayabilirsin.";
+      }
+    }
+
+    const copyStatus = document.querySelector("#copyStatus");
+    document.querySelector("#copyIntro").addEventListener("click", event => {
+      copyText(intro, copyStatus, "Tanıtım panoya kopyalandı ✓");
+      event.currentTarget.blur();
+    });
+    document.querySelector("#closingCopy").addEventListener("click", () => {
+      copyText(intro, copyStatus, "Tanıtım panoya kopyalandı ✓");
+      document.querySelector("#top").scrollIntoView({ behavior: "smooth" });
+    });
+
+    const promptText = document.querySelector("#promptText");
+    const promptStatus = document.querySelector("#promptStatus");
+    const promptButtons = [...document.querySelectorAll("[data-prompt]")];
+    promptButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        promptButtons.forEach(item => item.setAttribute("aria-pressed", "false"));
+        button.setAttribute("aria-pressed", "true");
+        promptText.textContent = button.dataset.prompt;
+        promptStatus.textContent = "Örnek hazır — kendi bağlamını ekleyebilirsin.";
+      });
+    });
+    document.querySelector("#copyPrompt").addEventListener("click", () => {
+      copyText(promptText.textContent, promptStatus, "Prompt panoya kopyalandı ✓");
+    });
+  </script>
+</body>
+</html>

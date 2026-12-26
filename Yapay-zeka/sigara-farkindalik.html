@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111c1b">
+  <title>Dumanı Paylaşma — Sigara Farkındalık</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f3f2e9;
+      --muted: #bec9c1;
+      --lime: #d7ed9f;
+      --glass: rgba(15, 27, 25, .75);
+      --line: rgba(238, 244, 224, .17);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background: #172321;
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    .atmosphere {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(10,18,17,.78) 0%, rgba(10,18,17,.37) 37%, rgba(10,18,17,.04) 72%),
+        linear-gradient(0deg, rgba(8,15,14,.78) 0%, transparent 36%, rgba(8,15,14,.18) 100%);
+    }
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      opacity: .1;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+    }
+
+    .hud {
+      position: fixed;
+      z-index: 2;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(20px, 4vw, 56px);
+      pointer-events: none;
+    }
+    .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--glass);
+      color: var(--lime);
+      font-size: 19px;
+      backdrop-filter: blur(12px);
+    }
+    .brand-text { margin: 0; font-size: 12px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    .brand-sub { margin: 3px 0 0; color: var(--muted); font-size: 11px; letter-spacing: .08em; }
+    .badge {
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: var(--glass);
+      color: var(--lime);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      backdrop-filter: blur(12px);
+    }
+
+    .story { width: min(460px, 46vw); margin: auto 0; padding: 38px 0 47px; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 15px;
+      color: var(--lime);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { width: 24px; height: 1px; background: var(--lime); content: ""; }
+    h1 {
+      max-width: 470px;
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(38px, 6vw, 76px);
+      font-weight: 400;
+      letter-spacing: -.055em;
+      line-height: .98;
+      text-wrap: balance;
+      text-shadow: 0 4px 26px #0007;
+    }
+    h1 em { color: var(--lime); font-weight: 400; }
+    .story-copy {
+      max-width: 390px;
+      margin: 19px 0 0;
+      color: #d0d8d1;
+      font-size: clamp(13px, 1.35vw, 16px);
+      line-height: 1.7;
+    }
+    .slogan {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 26px 0 0;
+      color: var(--lime);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    .slogan span:first-child { font-size: 18px; }
+
+    .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+    .scene-legend { display: flex; flex-wrap: wrap; gap: 9px; }
+    .legend-card, .controls, .disclaimer {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 35px #06100e33;
+    }
+    .legend-card { min-width: 157px; padding: 12px 14px; }
+    .legend-card strong { display: block; font-size: 12px; font-weight: 650; }
+    .legend-card small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .exposure-track { height: 3px; overflow: hidden; margin-top: 8px; border-radius: 99px; background: rgba(231,239,222,.2); }
+    .exposure-fill { width: 0; height: 100%; border-radius: inherit; background: #d98667; box-shadow: 0 0 8px #d9866777; transition: width .2s linear; }
+    .legend-label { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; color: var(--lime); font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: #df8961; box-shadow: 0 0 11px #df896188; }
+    .legend-dot.good { background: #b7dca9; box-shadow: 0 0 11px #b7dca988; }
+    .controls { display: flex; gap: 7px; padding: 6px; pointer-events: auto; }
+    .control {
+      display: inline-flex;
+      min-height: 39px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+      font-size: 11px;
+      transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    .control:hover { transform: translateY(-1px); border-color: var(--line); background: rgba(255,255,255,.09); }
+    .control[aria-pressed="true"] { color: var(--lime); }
+    .control-icon { font-size: 15px; }
+    .disclaimer {
+      position: absolute;
+      right: clamp(20px, 4vw, 56px);
+      bottom: 116px;
+      width: min(235px, 24vw);
+      padding: 13px 15px;
+      color: #d3dbd4;
+      font-size: 10px;
+      line-height: 1.55;
+    }
+    .disclaimer strong { display: block; margin-bottom: 4px; color: var(--lime); font-size: 9px; letter-spacing: .13em; text-transform: uppercase; }
+    .loading {
+      position: fixed;
+      z-index: 4;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #172321;
+      color: var(--lime);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+      transition: opacity .65s ease, visibility .65s ease;
+    }
+    .loading.done { opacity: 0; visibility: hidden; }
+    .loading span { animation: breathe 1.3s ease-in-out infinite alternate; }
+    .error { width: min(440px, calc(100% - 36px)); padding: 22px; border: 1px solid #ffffff44; border-radius: 14px; background: #16231eee; line-height: 1.6; text-align: center; letter-spacing: 0; text-transform: none; }
+    .error strong { display: block; margin-bottom: 8px; color: #f1c97e; }
+    @keyframes breathe { to { opacity: .4; } }
+
+    @media (max-width: 700px) {
+      .hud { padding: 19px 16px 17px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .brand-sub, .badge { display: none; }
+      .story { width: min(100%, 380px); margin: 18px 0 auto; padding: 15px 0 20px; }
+      h1 { max-width: 360px; font-size: clamp(38px, 9.5vw, 54px); }
+      .story-copy { max-width: 280px; margin-top: 12px; font-size: 12px; line-height: 1.52; }
+      .slogan { margin-top: 14px; font-size: 9px; }
+      .bottom { align-items: flex-end; flex-direction: column; gap: 10px; }
+      .scene-legend { align-self: stretch; }
+      .legend-card { flex: 1; min-width: 0; padding: 9px 11px; }
+      .controls { align-self: flex-end; }
+      .disclaimer { right: 16px; bottom: 177px; width: 164px; font-size: 9px; }
+      .control { min-height: 37px; padding: 0 10px; font-size: 10px; }
+    }
+    @media (max-width: 380px) {
+      .story-copy { max-width: 255px; }
+      .disclaimer { width: 145px; }
+      .control .label { display: none; }
+      .control { width: 39px; padding: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Sigara dumanından etkilenen kişileri ve iki akciğer modelini gösteren 3B animasyon"></canvas>
+  <div class="atmosphere"></div>
+  <div class="grain"></div>
+
+  <main class="hud">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✳</div>
+        <div>
+          <p class="brand-text">Nefesini koru</p>
+          <p class="brand-sub">Sigara farkındalık deneyimi</p>
+        </div>
+      </div>
+      <span class="badge">Duman sadece içene zarar vermez</span>
+    </header>
+
+    <section class="story" aria-labelledby="headline">
+      <p class="eyebrow">Bir seçim · Birçok nefes</p>
+      <h1 id="headline">Dumanını <em>paylaşma.</em></h1>
+      <p class="story-copy">Sigara dumanı, yanında bulunanların da soluduğu havaya karışır. Pasif içicilik; çocukları, aileyi ve çevrendeki herkesi etkileyebilir.</p>
+      <p class="slogan"><span aria-hidden="true">✦</span> Sigara içme, nefesini ve çevreni koru.</p>
+    </section>
+
+    <aside class="disclaimer">
+      <strong>Bilgilendirme</strong>
+      Akciğer görselleri konuyu anlatmak için hazırlanmış temsili illüstrasyonlardır; tıbbi görüntü değildir.
+    </aside>
+
+    <footer class="bottom">
+      <div class="scene-legend" aria-label="Sahnedeki öğeler">
+        <div class="legend-card">
+          <span class="legend-label"><i class="legend-dot"></i> Duman kaynağı</span>
+          <strong>Sigara içen kişi</strong>
+          <small>Duman çevreye yayılıyor</small>
+        </div>
+        <div class="legend-card">
+          <span class="legend-label"><i class="legend-dot"></i> Pasif maruziyet</span>
+          <strong>İçmeyen yetişkin ve çocuk</strong>
+          <small>Dumandan etkilenip öksürüyor</small>
+        </div>
+        <div class="legend-card">
+          <span class="legend-label"><i class="legend-dot good"></i> Karşılaştırma</span>
+          <strong>İki akciğer görünümü</strong>
+          <small id="exposureText">Duman etkisi: %0</small>
+          <div class="exposure-track" role="progressbar" aria-label="Temsili duman maruziyeti" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="exposureFill" class="exposure-fill"></div>
+          </div>
+        </div>
+      </div>
+      <div class="controls" aria-label="Animasyon kontrolleri">
+        <button id="smokeButton" class="control" type="button" aria-pressed="true" title="Dumanı gizle veya göster">
+          <span class="control-icon" aria-hidden="true">〰</span><span class="label">Dumanı gizle</span>
+        </button>
+        <button id="motionButton" class="control" type="button" aria-pressed="true" title="Animasyonu duraklat veya oynat">
+          <span class="control-icon" aria-hidden="true">Ⅱ</span><span class="label">Duraklat</span>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <div id="loading" class="loading"><span>Nefes al…</span></div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const canvas = document.querySelector("#scene");
+    const loading = document.querySelector("#loading");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#263532");
+    scene.fog = new THREE.Fog("#263532", 19, 42);
+
+    const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 100);
+    camera.position.set(0, 7.1, 25);
+    camera.lookAt(0, 3.2, 0);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    const hemi = new THREE.HemisphereLight("#e2eee0", "#26332f", 2.0);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight("#f4d8a2", 3.2);
+    keyLight.position.set(-7, 13, 9);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight("#9cc9ae", 2.2);
+    rimLight.position.set(9, 8, -8);
+    scene.add(rimLight);
+
+    const materials = {
+      floor: new THREE.MeshStandardMaterial({ color: "#394b42", roughness: 0.92 }),
+      darkCloth: new THREE.MeshStandardMaterial({ color: "#35433d", roughness: 0.84 }),
+      warmCloth: new THREE.MeshStandardMaterial({ color: "#ba7657", roughness: 0.82 }),
+      blueCloth: new THREE.MeshStandardMaterial({ color: "#71928e", roughness: 0.82 }),
+      childCloth: new THREE.MeshStandardMaterial({ color: "#d0b767", roughness: 0.82 }),
+      skin: new THREE.MeshStandardMaterial({ color: "#c99270", roughness: 0.82 }),
+      childSkin: new THREE.MeshStandardMaterial({ color: "#d5a981", roughness: 0.82 }),
+      hair: new THREE.MeshStandardMaterial({ color: "#493b32", roughness: 0.92 }),
+      healthy: new THREE.MeshStandardMaterial({ color: "#d77872", roughness: 0.78, metalness: 0.02 }),
+      healthyLight: new THREE.MeshStandardMaterial({ color: "#e49a8c", roughness: 0.74 }),
+      affected: new THREE.MeshStandardMaterial({ color: "#70675d", roughness: 0.89 }),
+      affectedDark: new THREE.MeshStandardMaterial({ color: "#403d38", roughness: 0.88 }),
+      airwayHealthy: new THREE.MeshStandardMaterial({ color: "#efad8f", roughness: 0.72 }),
+      airwayAffected: new THREE.MeshStandardMaterial({ color: "#9d765e", roughness: 0.82 }),
+      smoke: new THREE.PointsMaterial({ color: "#d5ded2", size: 0.17, transparent: true, opacity: 0.38, depthWrite: false, sizeAttenuation: true }),
+      cigarette: new THREE.MeshStandardMaterial({ color: "#eee5d3", roughness: 0.7 }),
+      ember: new THREE.MeshStandardMaterial({ color: "#ff9060", emissive: "#ef4e25", emissiveIntensity: 3.2 })
+    };
+
+    const sphereGeometry = new THREE.SphereGeometry(1, 24, 18);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), materials.floor);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.02;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    function addMesh(parent, geometry, material, position, scale, rotation) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(...position);
+      mesh.scale.set(...scale);
+      if (rotation) mesh.rotation.set(...rotation);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function addLimb(parent, start, end, radius, material) {
+      const direction = new THREE.Vector3().subVectors(new THREE.Vector3(...end), new THREE.Vector3(...start));
+      const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.78, radius, direction.length(), 12), material);
+      cylinder.position.copy(new THREE.Vector3(...start).add(new THREE.Vector3(...end)).multiplyScalar(0.5));
+      cylinder.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      cylinder.castShadow = true;
+      parent.add(cylinder);
+      return cylinder;
+    }
+
+    function makePerson({ x, z = 0, height = 1, top, skin = materials.skin, hair = true, child = false }) {
+      const person = new THREE.Group();
+      person.position.set(x, 0, z);
+      person.scale.setScalar(height);
+      const torsoMaterial = top;
+      const torso = addMesh(person, new THREE.CylinderGeometry(0.46, 0.61, 1.75, 12), torsoMaterial, [0, 2.25, 0], [1, 1, 0.72]);
+      const head = addMesh(person, sphereGeometry, skin, [0, 3.63, 0.03], [0.51, 0.59, 0.48]);
+      if (hair) addMesh(person, sphereGeometry, materials.hair, [0, 3.98, -0.02], [0.53, 0.31, 0.5]);
+      addMesh(person, sphereGeometry, skin, [0.43, 3.48, 0], [0.13, 0.14, 0.12]);
+
+      const legMaterial = child ? materials.blueCloth : materials.darkCloth;
+      addLimb(person, [-0.24, 1.42, 0], [-0.32, 0.22, 0], 0.17, legMaterial);
+      addLimb(person, [0.24, 1.42, 0], [0.33, 0.22, 0], 0.17, legMaterial);
+      addMesh(person, sphereGeometry, materials.darkCloth, [-0.32, 0.14, 0.12], [0.28, 0.11, 0.42]);
+      addMesh(person, sphereGeometry, materials.darkCloth, [0.33, 0.14, 0.12], [0.28, 0.11, 0.42]);
+
+      const leftArm = addLimb(person, [-0.42, 2.88, 0], [-0.73, 1.95, 0.16], 0.15, torsoMaterial);
+      const leftHand = addMesh(person, sphereGeometry, skin, [-0.73, 1.91, 0.16], [0.17, 0.17, 0.16]);
+      const rightArm = addLimb(person, [0.42, 2.88, 0], [0.72, 2.0, 0.2], 0.15, torsoMaterial);
+      const rightHand = addMesh(person, sphereGeometry, skin, [0.72, 1.96, 0.2], [0.17, 0.17, 0.16]);
+      const coughArm = new THREE.Group();
+      coughArm.position.set(0.35, 2.88, 0.34);
+      coughArm.visible = false;
+      addLimb(coughArm, [0, 0, 0], [0.18, -0.76, 0], 0.13, torsoMaterial);
+      addMesh(coughArm, sphereGeometry, skin, [0.18, -0.76, 0.05], [0.14, 0.13, 0.12]);
+      person.add(coughArm);
+      person.userData = { leftArm, leftHand, rightArm, rightHand, torso, head, coughArm };
+      return person;
+    }
+
+    const smoker = makePerson({ x: -7.2, z: 0.15, height: 1.06, top: materials.darkCloth });
+    scene.add(smoker);
+    const affectedAdult = makePerson({ x: -3.1, z: -0.35, height: 0.96, top: materials.warmCloth });
+    scene.add(affectedAdult);
+    const affectedChild = makePerson({ x: -1.05, z: 0.35, height: 0.72, top: materials.childCloth, skin: materials.childSkin, hair: false, child: true });
+    scene.add(affectedChild);
+
+    const cigarette = new THREE.Group();
+    cigarette.position.set(-6.43, 2.42, 0.43);
+    cigarette.rotation.z = -0.5;
+    const cigaretteBody = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.56, 10), materials.cigarette);
+    cigaretteBody.rotation.z = Math.PI / 2;
+    cigarette.add(cigaretteBody);
+    const cigaretteEmber = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), materials.ember);
+    cigaretteEmber.position.x = 0.3;
+    cigarette.add(cigaretteEmber);
+    scene.add(cigarette);
+
+    function makeLungPair(x, z, healthy) {
+      const organ = new THREE.Group();
+      organ.position.set(x, 0, z);
+      const tissue = healthy ? materials.healthy : materials.affected;
+      const secondaryTissue = healthy ? materials.healthyLight : materials.affectedDark;
+      const airway = healthy ? materials.airwayHealthy : materials.airwayAffected;
+
+      const lungShapes = [
+        { x: -0.82, y: 3.28, sx: 0.78, sy: 1.32, sz: 0.58, rz: 0.15 },
+        { x: -0.68, y: 2.18, sx: 0.58, sy: 0.75, sz: 0.52, rz: 0.06 },
+        { x: 0.82, y: 3.28, sx: 0.78, sy: 1.32, sz: 0.58, rz: -0.15 },
+        { x: 0.68, y: 2.18, sx: 0.58, sy: 0.75, sz: 0.52, rz: -0.06 }
+      ];
+      lungShapes.forEach((shape, index) => {
+        addMesh(organ, sphereGeometry, index % 2 === 0 ? tissue : secondaryTissue,
+          [shape.x, shape.y, 0], [shape.sx, shape.sy, shape.sz], [0, 0, shape.rz]);
+      });
+
+      const tube = (start, end, radius, material) => {
+        const from = new THREE.Vector3(...start);
+        const to = new THREE.Vector3(...end);
+        const direction = new THREE.Vector3().subVectors(to, from);
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.78, radius, direction.length(), 10), material);
+        mesh.position.copy(from.clone().add(to).multiplyScalar(0.5));
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+        mesh.castShadow = true;
+        organ.add(mesh);
+      };
+      tube([0, 5.45, 0], [0, 3.9, 0], 0.22, airway);
+      tube([0, 4.0, 0], [-0.73, 3.48, 0], 0.14, airway);
+      tube([0, 4.0, 0], [0.73, 3.48, 0], 0.14, airway);
+      for (const sign of [-1, 1]) {
+        tube([sign * 0.72, 3.48, 0], [sign * 1.05, 2.8, 0], 0.085, airway);
+        tube([sign * 0.8, 3.3, 0], [sign * 0.52, 2.55, 0], 0.072, airway);
+        tube([sign * 0.98, 2.9, 0], [sign * 1.18, 2.25, 0], 0.05, airway);
+        tube([sign * 0.62, 2.78, 0], [sign * 0.35, 2.1, 0], 0.05, airway);
+      }
+
+      const damageMarks = [];
+      for (let i = 0; i < 17; i++) {
+        const sign = i % 2 === 0 ? -1 : 1;
+        const y = 1.65 + ((i * 37) % 25) / 10;
+        const xPos = sign * (0.36 + ((i * 19) % 48) / 100);
+        const soot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.045 + (i % 3) * 0.018, 8, 6),
+          new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? "#c29263" : "#393834", roughness: 1 })
+        );
+        soot.position.set(xPos, y, 0.52 + (i % 4) * 0.012);
+        soot.userData.fullScale = 1;
+        soot.scale.setScalar(healthy ? 0 : 1);
+        damageMarks.push(soot);
+        organ.add(soot);
+      }
+      if (healthy) {
+        const glow = new THREE.PointLight("#f4ae91", 1.6, 5, 2);
+        glow.position.set(0, 3, 1.1);
+        organ.add(glow);
+      }
+
+      organ.userData.damageMarks = damageMarks;
+      scene.add(organ);
+      return organ;
+    }
+
+    const healthyLungs = makeLungPair(3.5, 0, true);
+    const affectedLungs = makeLungPair(8.15, 0, false);
+
+    function addPlatform(x, width, color) {
+      const platform = new THREE.Mesh(
+        new THREE.CylinderGeometry(width, width + 0.2, 0.32, 48),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.76, metalness: 0.05 })
+      );
+      platform.position.set(x, 0.04, 0);
+      platform.receiveShadow = true;
+      platform.castShadow = true;
+      scene.add(platform);
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(width * 0.95, 0.035, 8, 80),
+        new THREE.MeshStandardMaterial({ color: "#c6d6bd", roughness: 0.5, metalness: 0.1, emissive: "#34473e", emissiveIntensity: 0.45 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(x, 0.23, 0);
+      scene.add(rim);
+      return platform;
+    }
+    addPlatform(-5.0, 4.2, "#45564a");
+    addPlatform(5.8, 3.4, "#45564a");
+
+    const smokeCount = 340;
+    const smokePositions = new Float32Array(smokeCount * 3);
+    const smokeSeeds = new Float32Array(smokeCount);
+    for (let i = 0; i < smokeCount; i++) {
+      smokeSeeds[i] = Math.random();
+      smokePositions[i * 3] = -6.3;
+      smokePositions[i * 3 + 1] = 2.45;
+      smokePositions[i * 3 + 2] = 0.4;
+    }
+    const smokeGeometry = new THREE.BufferGeometry();
+    smokeGeometry.setAttribute("position", new THREE.BufferAttribute(smokePositions, 3));
+    const smokeParticles = new THREE.Points(smokeGeometry, materials.smoke);
+    scene.add(smokeParticles);
+
+    const smokeStreamMaterial = new THREE.MeshStandardMaterial({ color: "#c4d2c1", transparent: true, opacity: 0.1, roughness: 0.35, metalness: 0, side: THREE.DoubleSide });
+    const smokeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-6.25, 2.55, 0.35),
+      new THREE.Vector3(-5.6, 4.5, 0.1),
+      new THREE.Vector3(-4.2, 4.0, -0.1),
+      new THREE.Vector3(-3.2, 3.6, 0),
+      new THREE.Vector3(-1.0, 3.2, 0),
+      new THREE.Vector3(0.8, 3.45, 0),
+      new THREE.Vector3(2.4, 3.4, 0),
+      new THREE.Vector3(3.5, 3.2, 0)
+    ]);
+    const smokeStream = new THREE.Mesh(new THREE.TubeGeometry(smokeCurve, 80, 0.32, 8, false), smokeStreamMaterial);
+    scene.add(smokeStream);
+
+    const floatingDust = new THREE.Group();
+    for (let i = 0; i < 80; i++) {
+      const mote = new THREE.Mesh(
+        new THREE.SphereGeometry(0.018 + Math.random() * 0.035, 6, 5),
+        new THREE.MeshBasicMaterial({ color: i % 3 === 0 ? "#d9eca9" : "#e4d8bd", transparent: true, opacity: 0.38 })
+      );
+      mote.position.set((Math.random() - 0.5) * 24, 0.5 + Math.random() * 8, -1.5 - Math.random() * 6);
+      mote.userData.phase = Math.random() * Math.PI * 2;
+      floatingDust.add(mote);
+    }
+    scene.add(floatingDust);
+
+    const stage = new THREE.Group();
+    for (const child of [...scene.children]) {
+      scene.remove(child);
+      stage.add(child);
+    }
+    scene.add(stage);
+
+    let smokeVisible = true;
+    let isPaused = false;
+    const clock = new THREE.Clock();
+    let previousElapsed = 0;
+    let exposureSeconds = 0;
+    let lastExposurePercent = -1;
+    const exposureDuration = 45;
+    const healthyTissueColor = new THREE.Color("#d77872");
+    const affectedTissueColor = new THREE.Color("#70675d");
+    const healthyHighlightColor = new THREE.Color("#e49a8c");
+    const affectedHighlightColor = new THREE.Color("#403d38");
+    const healthyAirwayColor = new THREE.Color("#efad8f");
+    const affectedAirwayColor = new THREE.Color("#9d765e");
+
+    function updateExposureDisplay(progress) {
+      const percent = Math.floor(progress * 100);
+      if (percent !== lastExposurePercent) {
+        lastExposurePercent = percent;
+        const fill = document.querySelector("#exposureFill");
+        fill.style.width = `${percent}%`;
+        fill.parentElement.setAttribute("aria-valuenow", String(percent));
+      }
+      const label = smokeVisible
+        ? `Duman etkisi: %${percent}`
+        : `Duman kapalı · %${percent}`;
+      const text = document.querySelector("#exposureText");
+      if (text.textContent !== label) text.textContent = label;
+    }
+
+    function coughIntensity(elapsed, offset) {
+      const phase = (elapsed + offset) % 5.4;
+      if (phase < 0.36) return Math.sin(Math.PI * phase / 0.36);
+      if (phase > 0.76 && phase < 1.12) return Math.sin(Math.PI * (phase - 0.76) / 0.36);
+      return 0;
+    }
+
+    document.querySelector("#smokeButton").addEventListener("click", event => {
+      smokeVisible = !smokeVisible;
+      smokeParticles.visible = smokeVisible;
+      smokeStream.visible = smokeVisible;
+      const button = event.currentTarget;
+      button.setAttribute("aria-pressed", String(smokeVisible));
+      button.querySelector(".label").textContent = smokeVisible ? "Dumanı gizle" : "Dumanı göster";
+      updateExposureDisplay(exposureSeconds / exposureDuration);
+    });
+
+    document.querySelector("#motionButton").addEventListener("click", event => {
+      isPaused = !isPaused;
+      const button = event.currentTarget;
+      button.setAttribute("aria-pressed", String(!isPaused));
+      button.querySelector(".control-icon").textContent = isPaused ? "▶" : "Ⅱ";
+      button.querySelector(".label").textContent = isPaused ? "Oynat" : "Duraklat";
+    });
+
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight;
+      stage.scale.x = innerWidth < 700 ? 0.5 : 1;
+      camera.position.x = innerWidth < 700 ? -0.3 : 0;
+      camera.position.z = innerWidth < 700 ? 29 : 25;
+      camera.position.y = innerWidth < 700 ? 7.6 : 7.1;
+      camera.fov = innerWidth < 700 ? 42 : 36;
+      camera.lookAt(0, 3.15, 0);
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+      renderer.setSize(innerWidth, innerHeight);
+    });
+    dispatchEvent(new Event("resize"));
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = isPaused ? previousElapsed : clock.getElapsedTime();
+      const delta = Math.min(elapsed - previousElapsed, 0.05);
+      previousElapsed = elapsed;
+      if (smokeVisible && !isPaused) {
+        exposureSeconds = Math.min(exposureSeconds + delta, exposureDuration);
+      }
+      const exposure = exposureSeconds / exposureDuration;
+      updateExposureDisplay(exposure);
+
+      const smokeAttribute = smokeGeometry.attributes.position;
+      for (let i = 0; i < smokeCount; i++) {
+        const phase = (elapsed * (0.12 + smokeSeeds[i] * 0.1) + smokeSeeds[i]) % 1;
+        const point = smokeCurve.getPointAt(phase);
+        const spread = 0.13 + phase * 0.62;
+        smokeAttribute.setXYZ(
+          i,
+          point.x + Math.sin(elapsed * 1.6 + smokeSeeds[i] * 21) * spread,
+          point.y + Math.cos(elapsed * 1.15 + smokeSeeds[i] * 18) * spread * 0.65,
+          point.z + Math.sin(elapsed * 1.3 + smokeSeeds[i] * 28) * spread
+        );
+      }
+      smokeAttribute.needsUpdate = true;
+
+      const breathing = Math.sin(elapsed * 1.35) * 0.035;
+      const lungVolume = 1 - exposure * 0.1;
+      healthyLungs.scale.set(lungVolume + breathing, lungVolume + breathing, lungVolume + breathing);
+      affectedLungs.scale.set(1 + breathing * 0.68, 1 + breathing * 0.7, 1 + breathing * 0.68);
+      materials.healthy.color.copy(healthyTissueColor).lerp(affectedTissueColor, exposure);
+      materials.healthyLight.color.copy(healthyHighlightColor).lerp(affectedHighlightColor, exposure);
+      materials.airwayHealthy.color.copy(healthyAirwayColor).lerp(affectedAirwayColor, exposure);
+      healthyLungs.userData.damageMarks.forEach(mark => {
+        mark.scale.setScalar(mark.userData.fullScale * exposure);
+      });
+      cigaretteEmber.material.emissiveIntensity = 2.6 + Math.sin(elapsed * 7) * 1.1;
+      smoker.userData.rightArm.rotation.z = Math.sin(elapsed * 0.8) * 0.025;
+      const adultCough = coughIntensity(elapsed, 0);
+      const childCough = coughIntensity(elapsed, 2.7);
+      for (const [person, cough] of [[affectedAdult, adultCough], [affectedChild, childCough]]) {
+        person.position.y = Math.sin(elapsed * 1.2) * 0.025 - cough * 0.08;
+        person.userData.torso.rotation.x = cough * 0.12;
+        person.userData.head.rotation.x = cough * 0.1;
+        person.userData.coughArm.visible = cough > 0.04;
+        person.userData.coughArm.rotation.z = Math.PI * cough;
+      }
+      floatingDust.children.forEach(mote => {
+        mote.position.y += Math.sin(elapsed * 0.8 + mote.userData.phase) * 0.0007;
+      });
+
+      renderer.render(scene, camera);
+    }
+    animate();
+    requestAnimationFrame(() => loading.classList.add("done"));
+
+    addEventListener("error", event => {
+      if (!event.message) return;
+      loading.innerHTML = `<div class="error"><strong>Sahne yüklenemedi</strong>${event.message}</div>`;
+      loading.classList.remove("done");
+    });
+  </script>
+</body>
+</html>

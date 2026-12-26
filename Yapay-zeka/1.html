@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111614">
+  <title>Mini Masaüstüm</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111614;
+      --panel: #1a211e;
+      --panel-2: #202925;
+      --line: #303b35;
+      --text: #edf4ef;
+      --muted: #9aa9a0;
+      --accent: #9bdd76;
+      --accent-dark: #23351f;
+      --danger: #f17d78;
+      --shadow: 0 18px 50px #0004;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 10% 0%, #23332a 0, transparent 38rem), var(--bg);
+      color: var(--text);
+      font: 15px/1.5 "Segoe UI", Arial, sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); }
+    .shell { width: min(1240px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 60px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--accent); color: #172114; font-size: 23px; }
+    h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.04em; }
+    h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+    h3 { margin: 0; font-size: 15px; }
+    p { margin: 6px 0 0; }
+    .top-actions, .row, .inline { display: flex; align-items: center; gap: 9px; }
+    .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 40px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 11px;
+      background: var(--panel-2); cursor: pointer; transition: .15s ease;
+    }
+    .button:hover { border-color: #6f8b76; transform: translateY(-1px); }
+    .button.primary { border-color: var(--accent); background: var(--accent); color: #142012; font-weight: 750; }
+    .button.danger { color: var(--danger); }
+    .button.small { min-height: 34px; padding: 6px 10px; font-size: 13px; }
+    .button.icon { width: 38px; min-height: 38px; padding: 0; font-size: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .panel {
+      min-width: 0; border: 1px solid var(--line); border-radius: 17px; background: color-mix(in srgb, var(--panel) 95%, transparent);
+      box-shadow: var(--shadow);
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 18px; border-bottom: 1px solid var(--line); }
+    .panel-body { padding: 18px; }
+    .clock-panel { grid-column: span 5; }
+    .timer-panel { grid-column: span 4; }
+    .calc-panel { grid-column: span 3; }
+    .notes-panel { grid-column: span 7; }
+    .todos-panel { grid-column: span 5; }
+    .files-panel { grid-column: span 12; }
+    .clock { font-size: clamp(42px, 7vw, 68px); font-weight: 750; letter-spacing: -.06em; line-height: 1.1; }
+    .date { margin-top: 9px; color: var(--muted); }
+    .timer-display { padding: 10px 0 16px; font-size: 48px; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.04em; text-align: center; }
+    .timer-controls { display: flex; justify-content: center; gap: 8px; }
+    .calc-display { width: 100%; margin-bottom: 10px; padding: 13px 12px; border: 1px solid var(--line); border-radius: 11px; background: #101512; color: var(--text); text-align: right; font-size: 24px; }
+    .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .calc-key { min-height: 41px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); cursor: pointer; }
+    .calc-key:hover { border-color: var(--accent); }
+    .calc-key.operator { color: var(--accent); }
+    .calc-key.equal { grid-column: span 2; background: var(--accent); color: #142012; font-weight: 800; }
+    .note-layout { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); gap: 14px; min-height: 320px; }
+    .note-list { display: flex; flex-direction: column; gap: 7px; max-height: 340px; overflow: auto; }
+    .note-item { width: 100%; padding: 10px; border: 1px solid transparent; border-radius: 10px; background: var(--panel-2); color: var(--text); text-align: left; cursor: pointer; }
+    .note-item.active { border-color: #7eac70; background: var(--accent-dark); }
+    .note-item strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .note-item small { color: var(--muted); }
+    .note-editor { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+    .field, textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 10px; outline: none;
+      background: #121815; color: var(--text); padding: 11px 12px;
+    }
+    .field:focus, textarea:focus { border-color: #7eac70; box-shadow: 0 0 0 3px #9bdd761c; }
+    textarea { min-height: 222px; resize: vertical; }
+    .todo-form { display: flex; gap: 8px; margin-bottom: 13px; }
+    .todo-form .field { flex: 1; min-width: 0; }
+    .todo-list { display: flex; flex-direction: column; gap: 8px; max-height: 310px; overflow: auto; }
+    .todo-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+    .todo-item span { flex: 1; overflow-wrap: anywhere; }
+    .todo-item.completed span { color: var(--muted); text-decoration: line-through; }
+    .todo-item input { accent-color: var(--accent); width: 17px; height: 17px; }
+    .file-drop { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px; border: 1px dashed #607168; border-radius: 12px; background: #151c18; }
+    .file-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 9px; margin-top: 14px; }
+    .file-item { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); }
+    .file-icon { font-size: 21px; }
+    .file-info { flex: 1; min-width: 0; }
+    .file-info strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-info small { color: var(--muted); }
+    .file-actions { display: flex; gap: 5px; }
+    .empty { padding: 24px 12px; color: var(--muted); text-align: center; }
+    .footer-note { padding-top: 18px; color: var(--muted); font-size: 12px; text-align: center; }
+
+    .auth-screen { display: grid; min-height: 100vh; place-items: center; padding: 20px; }
+    .auth-card { width: min(420px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); box-shadow: var(--shadow); }
+    .auth-card .brand { margin-bottom: 18px; }
+    .auth-card .field { margin: 14px 0 10px; }
+    .auth-message { min-height: 22px; color: var(--danger); font-size: 13px; }
+    .auth-link { display: block; margin-top: 13px; padding: 0; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; }
+    .auth-link:hover { color: var(--text); }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: #000a; }
+    .modal { width: min(440px, 100%); padding: 22px; border: 1px solid var(--line); border-radius: 17px; background: var(--panel); box-shadow: var(--shadow); }
+    .modal .field { margin: 12px 0; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    @media (max-width: 920px) {
+      .clock-panel, .timer-panel { grid-column: span 6; }
+      .calc-panel { grid-column: span 12; }
+      .calc-keys { grid-template-columns: repeat(8, 1fr); }
+      .notes-panel, .todos-panel { grid-column: span 12; }
+    }
+    @media (max-width: 600px) {
+      .shell { width: calc(100% - 20px); padding-top: 18px; }
+      .topbar { align-items: flex-start; }
+      .top-actions { max-width: 145px; }
+      .button { padding: 8px 10px; font-size: 13px; }
+      .clock-panel, .timer-panel, .calc-panel, .notes-panel, .todos-panel { grid-column: span 12; }
+      .note-layout { grid-template-columns: 1fr; }
+      .note-list { flex-direction: row; max-height: none; overflow-x: auto; padding-bottom: 3px; }
+      .note-item { min-width: 135px; }
+      .file-drop { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <section id="authScreen" class="auth-screen hidden" aria-live="polite">
+    <div class="auth-card">
+      <div class="brand"><div class="brand-mark">✦</div><div><h1>Mini Masaüstüm</h1><p class="muted" id="authSubtitle"></p></div></div>
+      <form id="authForm">
+        <label id="passwordLabel" for="passwordInput">Parola</label>
+        <input id="passwordInput" class="field" type="password" autocomplete="current-password" required minlength="4" placeholder="En az 4 karakter">
+        <div id="confirmWrap" class="hidden">
+          <label for="confirmInput">Parolayı tekrar yaz</label>
+          <input id="confirmInput" class="field" type="password" autocomplete="new-password" minlength="4">
+        </div>
+        <div id="authMessage" class="auth-message" role="status"></div>
+        <button id="authSubmit" class="button primary" type="submit" style="width:100%">Giriş yap</button>
+      </form>
+      <button id="forgotButton" class="auth-link hidden" type="button">Parolamı unuttum — sistemi sıfırla</button>
+      <p class="muted" id="authHint" style="font-size:12px;margin-top:14px"></p>
+    </div>
+  </section>
+
+  <main id="app" class="shell hidden">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">✦</div><div><h1>Mini Masaüstüm</h1><p class="muted">Notların, araçların ve dosyaların tek yerde.</p></div></div>
+      <div class="top-actions">
+        <button id="exportButton" class="button" type="button">⬇ JSON yedekle</button>
+        <button id="importButton" class="button" type="button">⬆ JSON yükle</button>
+        <input id="importInput" type="file" accept=".json,application/json" class="hidden">
+        <button id="resetButton" class="button danger" type="button">Sıfırla</button>
+        <button id="lockButton" class="button" type="button">Kilitle</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <article class="panel clock-panel">
+        <div class="panel-head"><h2>Canlı saat</h2><span class="muted">Yerel saat</span></div>
+        <div class="panel-body"><div id="clock" class="clock">--:--:--</div><div id="date" class="date"></div></div>
+      </article>
+
+      <article class="panel timer-panel">
+        <div class="panel-head"><h2>Kronometre</h2><span class="muted">Geçen süre</span></div>
+        <div class="panel-body">
+          <div id="timerDisplay" class="timer-display">00:00.00</div>
+          <div class="timer-controls">
+            <button id="timerStart" class="button primary" type="button">Başlat</button>
+            <button id="timerReset" class="button" type="button">Sıfırla</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel calc-panel">
+        <div class="panel-head"><h2>Hesap makinesi</h2></div>
+        <div class="panel-body">
+          <input id="calcDisplay" class="calc-display" aria-label="Hesap makinesi ekranı" value="0" readonly>
+          <div id="calcKeys" class="calc-keys">
+            <button class="calc-key operator" data-key="clear">C</button><button class="calc-key operator" data-key="back">⌫</button><button class="calc-key operator" data-value="%">%</button><button class="calc-key operator" data-value="/">÷</button>
+            <button class="calc-key" data-value="7">7</button><button class="calc-key" data-value="8">8</button><button class="calc-key" data-value="9">9</button><button class="calc-key operator" data-value="*">×</button>
+            <button class="calc-key" data-value="4">4</button><button class="calc-key" data-value="5">5</button><button class="calc-key" data-value="6">6</button><button class="calc-key operator" data-value="-">−</button>
+            <button class="calc-key" data-value="1">1</button><button class="calc-key" data-value="2">2</button><button class="calc-key" data-value="3">3</button><button class="calc-key operator" data-value="+">+</button>
+            <button class="calc-key" data-value="0">0</button><button class="calc-key" data-value=".">.</button><button class="calc-key equal" data-key="equals">=</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel notes-panel">
+        <div class="panel-head"><div><h2>Not alıcısı</h2><p class="muted">Birden fazla not oluşturup düzenle.</p></div><button id="addNote" class="button primary" type="button">＋ Yeni not</button></div>
+        <div class="panel-body">
+          <div class="note-layout">
+            <div id="noteList" class="note-list"></div>
+            <div id="noteEditor" class="note-editor">
+              <input id="noteTitle" class="field" maxlength="120" placeholder="Not başlığı">
+              <textarea id="noteContent" placeholder="Notunu buraya yaz..."></textarea>
+              <div class="row"><button id="deleteNote" class="button danger small" type="button">Notu sil</button><span id="noteSaved" class="muted" aria-live="polite"></span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel todos-panel">
+        <div class="panel-head"><div><h2>Yapılacaklar listesi</h2><p class="muted">Tamamladıklarını işaretle.</p></div><span id="todoCount" class="muted"></span></div>
+        <div class="panel-body">
+          <form id="todoForm" class="todo-form"><input id="todoInput" class="field" maxlength="240" placeholder="Yeni görev ekle..." required><button class="button primary" type="submit">Ekle</button></form>
+          <div id="todoList" class="todo-list"></div>
+        </div>
+      </article>
+
+      <article class="panel files-panel">
+        <div class="panel-head"><div><h2>Dosya saklama</h2><p class="muted">Dosyaları bu tarayıcıda sakla, aç veya indir.</p></div></div>
+        <div class="panel-body">
+          <div class="file-drop">
+            <div><strong>Dosyalarını seç</strong><p class="muted">Seçilen dosyalar tarayıcıda tutulur ve JSON yedeğine eklenir.</p></div>
+            <label class="button" for="fileInput">Dosya seç</label>
+            <input id="fileInput" type="file" multiple class="hidden">
+          </div>
+          <div id="fileList" class="file-list"></div>
+        </div>
+      </article>
+    </section>
+    <div class="footer-note">Veriler yalnızca bu tarayıcıda saklanır. Düzenli olarak JSON yedeği indirmen önerilir.</div>
+  </main>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Onay</h2>
+      <p id="modalText" class="muted"></p>
+      <div id="modalFieldWrap" class="hidden"><label id="modalFieldLabel" for="modalField"></label><input id="modalField" class="field" type="text"></div>
+      <div class="modal-actions"><button id="modalCancel" class="button" type="button">Vazgeç</button><button id="modalConfirm" class="button danger" type="button">Onayla</button></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const DATA_KEY = "miniMasaustum.data.v1";
+      const AUTH_KEY = "miniMasaustum.auth.v1";
+      const FILE_DB_NAME = "miniMasaustum.files.v1";
+      const FILE_STORE = "files";
+      const EMPTY_DATA = () => ({ notes: [], todos: [], files: [] });
+      let data = EMPTY_DATA();
+      let selectedNoteId = null;
+      let saveTimer = null;
+      let storageWarningShown = false;
+      let fileDbPromise = null;
+      let stopwatchRunning = false;
+      let stopwatchStart = 0;
+      let stopwatchElapsed = 0;
+      let calcExpression = "";
+      let authMode = "login";
+
+      const $ = (selector) => document.querySelector(selector);
+      const authScreen = $("#authScreen");
+      const app = $("#app");
+
+      function safeReadData() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(DATA_KEY) || "null");
+          if (!parsed || typeof parsed !== "object") return EMPTY_DATA();
+          return {
+            notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+            todos: Array.isArray(parsed.todos) ? parsed.todos : [],
+            files: Array.isArray(parsed.files) ? parsed.files : []
+          };
+        } catch (error) {
+          console.error("Kayıtlı veriler okunamadı:", error);
+          alert("Kayıtlı veriler okunamadı. JSON yedeğin varsa içe aktarabilirsin.");
+          return EMPTY_DATA();
+        }
+      }
+
+      function getFileDatabase() {
+        if (!fileDbPromise) {
+          fileDbPromise = new Promise((resolve, reject) => {
+            const request = indexedDB.open(FILE_DB_NAME, 1);
+            request.onupgradeneeded = () => {
+              const db = request.result;
+              if (!db.objectStoreNames.contains(FILE_STORE)) {
+                db.createObjectStore(FILE_STORE, { keyPath: "id" });
+              }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error || new Error("Dosya deposu açılamadı."));
+          });
+        }
+        return fileDbPromise;
+      }
+
+      async function storeFile(record) {
+        const db = await getFileDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(FILE_STORE, "readwrite");
+          transaction.objectStore(FILE_STORE).put(record);
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error || new Error("Dosya kaydedilemedi."));
+          transaction.onabort = () => reject(transaction.error || new Error("Dosya kaydı iptal edildi."));
+        });
+      }
+
+      async function readStoredFile(id) {
+        const db = await getFileDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(FILE_STORE, "readonly");
+          const request = transaction.objectStore(FILE_STORE).get(id);
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error || new Error("Dosya okunamadı."));
+        });
+      }
+
+      async function deleteStoredFile(id) {
+        const db = await getFileDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(FILE_STORE, "readwrite");
+          transaction.objectStore(FILE_STORE).delete(id);
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error || new Error("Dosya silinemedi."));
+          transaction.onabort = () => reject(transaction.error || new Error("Dosya silme işlemi iptal edildi."));
+        });
+      }
+
+      async function clearStoredFiles() {
+        const db = await getFileDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction(FILE_STORE, "readwrite");
+          transaction.objectStore(FILE_STORE).clear();
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error || new Error("Dosya deposu temizlenemedi."));
+          transaction.onabort = () => reject(transaction.error || new Error("Dosya temizleme işlemi iptal edildi."));
+        });
+      }
+
+      async function loadAppData() {
+        data = safeReadData();
+        let migrated = false;
+        for (const file of data.files) {
+          if (typeof file.data !== "string") continue;
+          const blob = await (await fetch(file.data)).blob();
+          await storeFile({ id: file.id, name: file.name, size: file.size, type: file.type, blob });
+          delete file.data;
+          migrated = true;
+        }
+        if (migrated) persist();
+      }
+
+      function persist() {
+        try {
+          const storedData = {
+            notes: data.notes,
+            todos: data.todos,
+            files: data.files.map(({ id, name, size, type }) => ({ id, name, size, type }))
+          };
+          localStorage.setItem(DATA_KEY, JSON.stringify(storedData));
+          storageWarningShown = false;
+          $("#noteSaved").textContent = "Kaydedildi";
+          return true;
+        } catch (error) {
+          console.error("Veriler kaydedilemedi:", error);
+          if (!storageWarningShown) {
+            alert("Notlar ve görevler tarayıcıya kaydedilemedi. Alan açın ya da JSON yedeğinizi indirin.");
+            storageWarningShown = true;
+          }
+          return false;
+        }
+      }
+
+      function schedulePersist() {
+        $("#noteSaved").textContent = "Kaydediliyor...";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(persist, 250);
+      }
+
+      function makeId() {
+        return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      function render() {
+        renderNotes();
+        renderTodos();
+        renderFiles();
+      }
+
+      function renderNotes() {
+        const list = $("#noteList");
+        list.replaceChildren();
+        if (!data.notes.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "Henüz not yok.";
+          list.append(empty);
+        }
+        data.notes.forEach(note => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `note-item${note.id === selectedNoteId ? " active" : ""}`;
+          const title = document.createElement("strong");
+          title.textContent = note.title || "Başlıksız not";
+          const date = document.createElement("small");
+          date.textContent = new Date(note.updatedAt || Date.now()).toLocaleDateString("tr-TR");
+          button.append(title, date);
+          button.addEventListener("click", () => selectNote(note.id));
+          list.append(button);
+        });
+        const selected = data.notes.find(note => note.id === selectedNoteId);
+        $("#noteEditor").classList.toggle("hidden", !selected);
+        if (selected) {
+          $("#noteTitle").value = selected.title || "";
+          $("#noteContent").value = selected.content || "";
+        }
+      }
+
+      function selectNote(id) {
+        selectedNoteId = id;
+        $("#noteSaved").textContent = "";
+        renderNotes();
+      }
+
+      function updateSelectedNote() {
+        const note = data.notes.find(item => item.id === selectedNoteId);
+        if (!note) return;
+        note.title = $("#noteTitle").value;
+        note.content = $("#noteContent").value;
+        note.updatedAt = new Date().toISOString();
+        renderNoteListOnly();
+        schedulePersist();
+      }
+
+      function renderNoteListOnly() {
+        const selected = selectedNoteId;
+        const list = $("#noteList");
+        list.replaceChildren();
+        data.notes.forEach(note => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `note-item${note.id === selected ? " active" : ""}`;
+          const title = document.createElement("strong");
+          title.textContent = note.title || "Başlıksız not";
+          const date = document.createElement("small");
+          date.textContent = new Date(note.updatedAt || Date.now()).toLocaleDateString("tr-TR");
+          button.append(title, date);
+          button.addEventListener("click", () => selectNote(note.id));
+          list.append(button);
+        });
+      }
+
+      function renderTodos() {
+        const list = $("#todoList");
+        list.replaceChildren();
+        data.todos.forEach(todo => {
+          const item = document.createElement("div");
+          item.className = `todo-item${todo.done ? " completed" : ""}`;
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = Boolean(todo.done);
+          checkbox.setAttribute("aria-label", "Görevi tamamlandı olarak işaretle");
+          checkbox.addEventListener("change", () => {
+            todo.done = checkbox.checked;
+            renderTodos();
+            persist();
+          });
+          const text = document.createElement("span");
+          text.textContent = todo.text;
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "button icon danger";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", "Görevi sil");
+          remove.addEventListener("click", () => {
+            data.todos = data.todos.filter(entry => entry.id !== todo.id);
+            renderTodos();
+            persist();
+          });
+          item.append(checkbox, text, remove);
+          list.append(item);
+        });
+        if (!data.todos.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "Listen şimdilik boş.";
+          list.append(empty);
+        }
+        const unfinished = data.todos.filter(todo => !todo.done).length;
+        $("#todoCount").textContent = `${unfinished} görev kaldı`;
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function renderFiles() {
+        const list = $("#fileList");
+        list.replaceChildren();
+        data.files.forEach(file => {
+          const item = document.createElement("div");
+          item.className = "file-item";
+          const icon = document.createElement("span");
+          icon.className = "file-icon";
+          icon.textContent = "📄";
+          const info = document.createElement("div");
+          info.className = "file-info";
+          const name = document.createElement("strong");
+          name.textContent = file.name;
+          const size = document.createElement("small");
+          size.textContent = formatBytes(file.size || 0);
+          info.append(name, size);
+          const actions = document.createElement("div");
+          actions.className = "file-actions";
+          const download = document.createElement("button");
+          download.type = "button";
+          download.className = "button small";
+          download.textContent = "İndir";
+          download.addEventListener("click", () => downloadFile(file));
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "button icon small danger";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", `${file.name} dosyasını sil`);
+          remove.addEventListener("click", async () => {
+            try {
+              await deleteStoredFile(file.id);
+              data.files = data.files.filter(entry => entry.id !== file.id);
+              renderFiles();
+              persist();
+            } catch (error) {
+              console.error("Dosya silinemedi:", error);
+              alert(`Dosya silinemedi: ${error.message}`);
+            }
+          });
+          actions.append(download, remove);
+          item.append(icon, info, actions);
+          list.append(item);
+        });
+        if (!data.files.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "Henüz saklanan dosya yok.";
+          list.append(empty);
+        }
+      }
+
+      async function downloadFile(file) {
+        try {
+          const stored = file.data
+            ? { blob: await (await fetch(file.data)).blob() }
+            : await readStoredFile(file.id);
+          if (!stored || !stored.blob) throw new Error("Dosya deposunda bulunamadı.");
+          const url = URL.createObjectURL(stored.blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = file.name;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+          console.error("Dosya indirilemedi:", error);
+          alert(`Dosya indirilemedi: ${error.message}`);
+        }
+      }
+
+      function updateClock() {
+        const now = new Date();
+        $("#clock").textContent = now.toLocaleTimeString("tr-TR");
+        $("#date").textContent = now.toLocaleDateString("tr-TR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      }
+
+      function updateStopwatch() {
+        const elapsed = stopwatchElapsed + (stopwatchRunning ? Date.now() - stopwatchStart : 0);
+        const minutes = Math.floor(elapsed / 60000);
+        const seconds = Math.floor((elapsed % 60000) / 1000);
+        const centiseconds = Math.floor((elapsed % 1000) / 10);
+        $("#timerDisplay").textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${String(centiseconds).padStart(2, "0")}`;
+      }
+
+      function calculatorInput(value, action) {
+        const display = $("#calcDisplay");
+        if (action === "clear") {
+          calcExpression = "";
+          display.value = "0";
+          return;
+        }
+        if (action === "back") {
+          calcExpression = calcExpression.slice(0, -1);
+          display.value = calcExpression || "0";
+          return;
+        }
+        if (action === "equals") {
+          try {
+            if (!calcExpression || !/^[\d+\-*/%.() ]+$/.test(calcExpression)) return;
+            const result = Function(`"use strict"; return (${calcExpression})`)();
+            if (!Number.isFinite(result)) throw new Error("Geçersiz sonuç");
+            calcExpression = String(Number(result.toFixed(10)));
+            display.value = calcExpression;
+          } catch (error) {
+            display.value = "Hata";
+            calcExpression = "";
+          }
+          return;
+        }
+        calcExpression += value;
+        display.value = calcExpression.replace(/\*/g, "×").replace(/\//g, "÷") || "0";
+      }
+
+      async function hashPassword(password) {
+        if (!globalThis.crypto || !crypto.subtle) throw new Error("Parola koruması için güncel bir tarayıcı kullanın.");
+        const encoder = new TextEncoder();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+        const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" }, key, 256);
+        return {
+          salt: Array.from(salt, byte => byte.toString(16).padStart(2, "0")).join(""),
+          hash: Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, "0")).join("")
+        };
+      }
+
+      async function verifyPassword(password, saved) {
+        if (!globalThis.crypto || !crypto.subtle) throw new Error("Parola koruması için güncel bir tarayıcı kullanın.");
+        const salt = new Uint8Array(saved.salt.match(/.{2}/g).map(byte => parseInt(byte, 16)));
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+        const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" }, key, 256);
+        const actual = Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, "0")).join("");
+        return actual === saved.hash;
+      }
+
+      function showAuth(mode) {
+        authMode = mode;
+        app.classList.add("hidden");
+        authScreen.classList.remove("hidden");
+        $("#authForm").reset();
+        $("#authMessage").textContent = "";
+        $("#confirmWrap").classList.toggle("hidden", mode !== "setup");
+        $("#forgotButton").classList.toggle("hidden", mode !== "login");
+        if (mode === "setup") {
+          $("#authSubtitle").textContent = "Başlamak için bir parola belirle.";
+          $("#authSubmit").textContent = "Parola oluştur";
+          $("#authHint").textContent = "Parolanı unutursan sıfırlama tüm kayıtlı verileri siler.";
+          $("#passwordInput").autocomplete = "new-password";
+        } else {
+          $("#authSubtitle").textContent = "Devam etmek için parolanı gir.";
+          $("#authSubmit").textContent = "Giriş yap";
+          $("#authHint").textContent = "Bu parola yalnızca bu tarayıcıdaki mini uygulama kilidi içindir.";
+          $("#passwordInput").autocomplete = "current-password";
+        }
+        $("#passwordInput").focus();
+      }
+
+      async function unlock() {
+        try {
+          await loadAppData();
+          selectedNoteId = data.notes.length ? data.notes[0].id : null;
+          render();
+          updateClock();
+          authScreen.classList.add("hidden");
+          app.classList.remove("hidden");
+        } catch (error) {
+          console.error("Uygulama verileri yüklenemedi:", error);
+          $("#authMessage").textContent = `Dosyalar açılamadı: ${error.message}`;
+        }
+      }
+
+      function openModal({ title, text, fieldLabel, confirmText, danger = true, onConfirm, onCancel }) {
+        $("#modalTitle").textContent = title;
+        $("#modalText").textContent = text;
+        $("#modalFieldWrap").classList.toggle("hidden", !fieldLabel);
+        $("#modalFieldLabel").textContent = fieldLabel || "";
+        $("#modalField").value = "";
+        $("#modalConfirm").textContent = confirmText || "Onayla";
+        $("#modalConfirm").classList.toggle("danger", danger);
+        $("#modalConfirm").classList.toggle("primary", !danger);
+        $("#modalBackdrop").classList.remove("hidden");
+        const close = () => {
+          $("#modalBackdrop").classList.add("hidden");
+          $("#modalConfirm").removeEventListener("click", confirm);
+          $("#modalCancel").removeEventListener("click", cancel);
+        };
+        const cancel = () => {
+          close();
+          if (onCancel) onCancel();
+        };
+        const confirm = async () => {
+          const result = await onConfirm($("#modalField").value);
+          if (result !== false) close();
+        };
+        $("#modalConfirm").addEventListener("click", confirm);
+        $("#modalCancel").addEventListener("click", cancel);
+        if (fieldLabel) $("#modalField").focus();
+      }
+
+      async function resetEverything() {
+        const accepted = await new Promise(resolve => {
+          openModal({
+            title: "Sistemi sıfırla",
+            text: "Parola dahil tüm notlar, görevler ve dosyalar kalıcı olarak silinecek. Devam etmek için SIFIRLA yaz.",
+            fieldLabel: "Onay metni",
+            confirmText: "Tüm verileri sil",
+            onConfirm: value => {
+              if (value !== "SIFIRLA") {
+                alert("Onay metni eşleşmedi; veriler silinmedi.");
+                return false;
+              }
+              resolve(true);
+              return true;
+            },
+            onCancel: () => resolve(false)
+          });
+        });
+        if (!accepted) return;
+        try {
+          await clearStoredFiles();
+        } catch (error) {
+          console.error("Dosyalar sıfırlanamadı:", error);
+          alert(`Sistem sıfırlanamadı: ${error.message}`);
+          return;
+        }
+        localStorage.removeItem(DATA_KEY);
+        localStorage.removeItem(AUTH_KEY);
+        data = EMPTY_DATA();
+        selectedNoteId = null;
+        showAuth("setup");
+      }
+
+      function blobToDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Dosya yedeğe eklenemedi."));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function exportData() {
+        try {
+          const files = [];
+          for (const file of data.files) {
+            const stored = file.data
+              ? { blob: await (await fetch(file.data)).blob() }
+              : await readStoredFile(file.id);
+            if (!stored || !stored.blob) throw new Error(`${file.name} dosyası depoda bulunamadı.`);
+            files.push({ ...file, data: await blobToDataUrl(stored.blob) });
+          }
+          const backup = {
+            format: "mini-masaustum-yedek",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            data: { notes: data.notes, todos: data.todos, files }
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `mini-masaustum-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+          console.error("JSON yedeği oluşturulamadı:", error);
+          alert(`JSON yedeği oluşturulamadı: ${error.message}`);
+        }
+      }
+
+      async function importData(file) {
+        const stagedFileIds = [];
+        const previousData = data;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const imported = parsed && parsed.format === "mini-masaustum-yedek" ? parsed.data : parsed;
+          if (!imported || !Array.isArray(imported.notes) || !Array.isArray(imported.todos) || !Array.isArray(imported.files)) {
+            throw new Error("JSON dosyasında notes, todos ve files listeleri bulunmalı.");
+          }
+          if (!confirm("İçe aktarma mevcut not, görev ve dosyaların üzerine yazacak. Devam edilsin mi?")) return;
+          const restoredFiles = [];
+          for (const fileEntry of imported.files) {
+            if (!fileEntry || typeof fileEntry.name !== "string" || typeof fileEntry.data !== "string") {
+              throw new Error("Yedekte dosya içeriği eksik veya geçersiz.");
+            }
+            const blob = await (await fetch(fileEntry.data)).blob();
+            const id = makeId();
+            await storeFile({
+              id,
+              name: fileEntry.name,
+              size: Number(fileEntry.size) || blob.size,
+              type: fileEntry.type || blob.type,
+              blob
+            });
+            stagedFileIds.push(id);
+            restoredFiles.push({
+              id,
+              name: fileEntry.name,
+              size: Number(fileEntry.size) || blob.size,
+              type: fileEntry.type || blob.type
+            });
+          }
+          data = {
+            notes: imported.notes,
+            todos: imported.todos,
+            files: restoredFiles
+          };
+          selectedNoteId = data.notes.length ? data.notes[0].id : null;
+          if (!persist()) {
+            data = previousData;
+            throw new Error("Yedek verileri tarayıcıya kaydedilemedi.");
+          }
+          for (const oldFile of previousData.files) {
+            try {
+              await deleteStoredFile(oldFile.id);
+            } catch (error) {
+              console.error("Eski dosya temizlenemedi:", error);
+            }
+          }
+          render();
+          alert("Yedek başarıyla yüklendi.");
+        } catch (error) {
+          data = previousData;
+          for (const id of stagedFileIds) {
+            try {
+              await deleteStoredFile(id);
+            } catch (cleanupError) {
+              console.error("Yarım kalan içe aktarma dosyası temizlenemedi:", cleanupError);
+            }
+          }
+          console.error("JSON yedeği yüklenemedi:", error);
+          alert(`Yedek yüklenemedi: ${error.message}`);
+        } finally {
+          $("#importInput").value = "";
+        }
+      }
+
+      $("#authForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const password = $("#passwordInput").value;
+        const saved = localStorage.getItem(AUTH_KEY);
+        try {
+          if (authMode === "setup") {
+            if (password.length < 4) throw new Error("Parola en az 4 karakter olmalı.");
+            if (password !== $("#confirmInput").value) throw new Error("Parolalar eşleşmiyor.");
+            localStorage.setItem(AUTH_KEY, JSON.stringify(await hashPassword(password)));
+            unlock();
+          } else if (saved && await verifyPassword(password, JSON.parse(saved))) {
+            unlock();
+          } else {
+            $("#authMessage").textContent = "Parola yanlış.";
+          }
+        } catch (error) {
+          $("#authMessage").textContent = error.message || "İşlem tamamlanamadı.";
+        }
+      });
+
+      $("#forgotButton").addEventListener("click", resetEverything);
+      $("#lockButton").addEventListener("click", () => showAuth("login"));
+      $("#resetButton").addEventListener("click", resetEverything);
+
+      $("#addNote").addEventListener("click", () => {
+        const note = { id: makeId(), title: "", content: "", updatedAt: new Date().toISOString() };
+        data.notes.unshift(note);
+        selectedNoteId = note.id;
+        renderNotes();
+        $("#noteTitle").focus();
+        persist();
+      });
+      $("#noteTitle").addEventListener("input", updateSelectedNote);
+      $("#noteContent").addEventListener("input", updateSelectedNote);
+      $("#deleteNote").addEventListener("click", () => {
+        if (!selectedNoteId || !confirm("Bu not silinsin mi?")) return;
+        data.notes = data.notes.filter(note => note.id !== selectedNoteId);
+        selectedNoteId = data.notes.length ? data.notes[0].id : null;
+        renderNotes();
+        persist();
+      });
+
+      $("#todoForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const text = $("#todoInput").value.trim();
+        if (!text) return;
+        data.todos.unshift({ id: makeId(), text, done: false, createdAt: new Date().toISOString() });
+        $("#todoInput").value = "";
+        renderTodos();
+        persist();
+      });
+
+      $("#fileInput").addEventListener("change", async event => {
+        const files = Array.from(event.target.files || []);
+        const previousFiles = data.files;
+        const storedIds = [];
+        try {
+          for (const file of files) {
+            const id = makeId();
+            await storeFile({ id, name: file.name, size: file.size, type: file.type, blob: file });
+            storedIds.push(id);
+          }
+          data.files = previousFiles.concat(files.map((file, index) => ({
+            id: storedIds[index],
+            name: file.name,
+            size: file.size,
+            type: file.type
+          })));
+          if (!persist()) {
+            data.files = previousFiles;
+            for (const id of storedIds) await deleteStoredFile(id);
+            return;
+          }
+          renderFiles();
+        } catch (error) {
+          console.error("Dosya eklenemedi:", error);
+          data.files = previousFiles;
+          for (const id of storedIds) {
+            try {
+              await deleteStoredFile(id);
+            } catch (cleanupError) {
+              console.error("Dosya kaydı geri alınamadı:", cleanupError);
+            }
+          }
+          alert(`Dosya eklenemedi: ${error.message}`);
+        } finally {
+          event.target.value = "";
+        }
+      });
+
+      $("#exportButton").addEventListener("click", exportData);
+      $("#importButton").addEventListener("click", () => $("#importInput").click());
+      $("#importInput").addEventListener("change", event => {
+        const file = event.target.files && event.target.files[0];
+        if (file) importData(file);
+      });
+
+      $("#calcKeys").addEventListener("click", event => {
+        const key = event.target.closest("button");
+        if (!key) return;
+        calculatorInput(key.dataset.value || "", key.dataset.key);
+      });
+      $("#timerStart").addEventListener("click", () => {
+        if (stopwatchRunning) {
+          stopwatchElapsed += Date.now() - stopwatchStart;
+          stopwatchRunning = false;
+          $("#timerStart").textContent = "Devam et";
+        } else {
+          stopwatchStart = Date.now();
+          stopwatchRunning = true;
+          $("#timerStart").textContent = "Durdur";
+        }
+        updateStopwatch();
+      });
+      $("#timerReset").addEventListener("click", () => {
+        stopwatchRunning = false;
+        stopwatchElapsed = 0;
+        $("#timerStart").textContent = "Başlat";
+        updateStopwatch();
+      });
+
+      setInterval(updateClock, 1000);
+      setInterval(updateStopwatch, 50);
+      if (localStorage.getItem(AUTH_KEY)) showAuth("login");
+      else showAuth("setup");
+    })();
+  </script>
+</body>
+</html>

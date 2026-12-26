@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three.js Telefon</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #b9d8ef;
+        font-family: Arial, sans-serif;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .label {
+        position: fixed;
+        left: 18px;
+        bottom: 16px;
+        color: white;
+        font-size: 14px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        user-select: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="label">Fareyi sürükle: dönüştür · Tekerlek: yakınlaştır</div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xb9d8ef);
+      scene.fog = new THREE.Fog(0xb9d8ef, 12, 24);
+
+      const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(7.2, 5.6, 11.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 3.1, 0);
+      controls.enableDamping = true;
+      controls.minDistance = 5;
+      controls.maxDistance = 16;
+      controls.update();
+
+      scene.add(new THREE.HemisphereLight(0xe6f4ff, 0x765941, 2.2));
+
+      const sun = new THREE.DirectionalLight(0xfff1d6, 3);
+      sun.position.set(-5, 8, 6);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      scene.add(sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(7, 64),
+        new THREE.MeshStandardMaterial({ color: 0x8ebd78, roughness: 1 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const phone = new THREE.Group();
+      phone.position.y = 0.15;
+      phone.rotation.z = -0.08;
+      phone.rotation.x = 0.04;
+      scene.add(phone);
+
+      const frame = new THREE.MeshStandardMaterial({
+        color: 0x24272d,
+        roughness: 0.35,
+        metalness: 0.55
+      });
+      const screen = new THREE.MeshStandardMaterial({
+        color: 0x1d3857,
+        roughness: 0.18,
+        metalness: 0.12
+      });
+      const black = new THREE.MeshStandardMaterial({
+        color: 0x090a0b,
+        roughness: 0.45
+      });
+      const blue = new THREE.MeshStandardMaterial({
+        color: 0x78a9dc,
+        roughness: 0.35
+      });
+      const green = new THREE.MeshStandardMaterial({
+        color: 0x77a96c,
+        roughness: 0.35
+      });
+      const cameraGlass = new THREE.MeshStandardMaterial({
+        color: 0x101820,
+        roughness: 0.15,
+        metalness: 0.35
+      });
+
+      function addMesh(geometry, material, position, rotation = [0, 0, 0], scale = [1, 1, 1]) {
+        const part = new THREE.Mesh(geometry, material);
+        part.position.set(...position);
+        part.rotation.set(...rotation);
+        part.scale.set(...scale);
+        part.castShadow = true;
+        part.receiveShadow = true;
+        phone.add(part);
+        return part;
+      }
+
+      // Telefon gövdesi ve ekran
+      addMesh(
+        new THREE.BoxGeometry(3.05, 5.7, 0.36),
+        frame,
+        [0, 3.15, 0],
+        [0, 0, 0],
+        [1, 1, 1]
+      );
+      addMesh(
+        new THREE.BoxGeometry(2.82, 5.46, 0.08),
+        screen,
+        [0, 3.15, 0.21]
+      );
+
+      // Yuvarlatılmış köşeler için ön kulakçılar
+      addMesh(new THREE.BoxGeometry(0.22, 5.18, 0.1), frame, [-1.42, 3.15, 0.17]);
+      addMesh(new THREE.BoxGeometry(0.22, 5.18, 0.1), frame, [1.42, 3.15, 0.17]);
+
+      // Ekran arka plan çizgileri
+      addMesh(
+        new THREE.PlaneGeometry(2.52, 1.25),
+        blue,
+        [0, 4.85, 0.255]
+      );
+      addMesh(
+        new THREE.PlaneGeometry(2.52, 0.64),
+        green,
+        [0, 3.72, 0.255]
+      );
+
+      // Saat ve bildirim
+      const time = addMesh(
+        new THREE.CircleGeometry(0.12, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        [-0.78, 5.65, 0.27]
+      );
+      addMesh(
+        new THREE.CircleGeometry(0.12, 16),
+        new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }),
+        [0.78, 5.65, 0.27]
+      );
+
+      // Alt uygulama simgeleri
+      const colors = [0xf1b54a, 0xe95d57, 0x62a86f, 0x768fd8];
+      for (let i = 0; i < 4; i++) {
+        addMesh(
+          new THREE.CircleGeometry(0.22, 24),
+          new THREE.MeshStandardMaterial({ color: colors[i], roughness: 0.5 }),
+          [-1.05 + i * 0.7, 1.25, 0.27]
+        );
+      }
+
+      // Ön kamera - küçük adacık
+      addMesh(
+        new THREE.CapsuleGeometry(0.09, 0.26, 6, 12),
+        black,
+        [0, 5.95, 0.28],
+        [0, 0, Math.PI / 2]
+      );
+
+      // Arka kamera modülü
+      addMesh(
+        new THREE.BoxGeometry(1.12, 1.12, 0.12),
+        frame,
+        [-0.72, 4.85, -0.23]
+      );
+      for (const [x, y] of [[-0.95, 5.08], [-0.48, 5.08], [-0.95, 4.61]]) {
+        addMesh(
+          new THREE.CylinderGeometry(0.18, 0.18, 0.12, 24),
+          cameraGlass,
+          [x, y, -0.31],
+          [Math.PI / 2, 0, 0]
+        );
+        addMesh(
+          new THREE.CylinderGeometry(0.065, 0.065, 0.14, 16),
+          new THREE.MeshBasicMaterial({ color: 0x3b5268 }),
+          [x, y, -0.38],
+          [Math.PI / 2, 0, 0]
+        );
+      }
+
+      // Yan ses tuşları
+      addMesh(
+        new THREE.BoxGeometry(0.08, 0.85, 0.16),
+        frame,
+        [-1.57, 3.85, 0]
+      );
+      addMesh(
+        new THREE.BoxGeometry(0.08, 1.05, 0.16),
+        frame,
+        [-1.57, 2.82, 0]
+      );
+      addMesh(
+        new THREE.BoxGeometry(0.08, 1.2, 0.16),
+        frame,
+        [1.57, 3.48, 0]
+      );
+
+      // Alt şarj soketi
+      addMesh(
+        new THREE.BoxGeometry(0.48, 0.08, 0.18),
+        black,
+        [0, 0.25, 0.04]
+      );
+      for (const x of [-0.82, 0.82]) {
+        addMesh(
+          new THREE.CylinderGeometry(0.05, 0.05, 0.18, 12),
+          black,
+          [x, 0.25, 0.04],
+          [Math.PI / 2, 0, 0]
+        );
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        phone.rotation.y = Math.sin(performance.now() * 0.0004) * 0.12;
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+    </script>
+  </body>
+</html>

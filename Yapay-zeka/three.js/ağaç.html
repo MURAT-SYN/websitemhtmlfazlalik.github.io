@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three.js Ağaç</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #b9d8ef;
+        font-family: Arial, sans-serif;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .label {
+        position: fixed;
+        left: 18px;
+        bottom: 16px;
+        color: white;
+        font-size: 14px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        user-select: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="label">Fareyi sürükle: dönüştür · Tekerlek: yakınlaştır</div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xb9d8ef);
+      scene.fog = new THREE.Fog(0xb9d8ef, 14, 26);
+
+      const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(8, 6.5, 10);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 3.8, 0);
+      controls.enableDamping = true;
+      controls.minDistance = 6;
+      controls.maxDistance = 18;
+      controls.update();
+
+      scene.add(new THREE.HemisphereLight(0xe6f4ff, 0x6c5639, 2.2));
+
+      const sun = new THREE.DirectionalLight(0xfff1d6, 3);
+      sun.position.set(-7, 11, 8);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.left = -8;
+      sun.shadow.camera.right = 8;
+      sun.shadow.camera.top = 10;
+      sun.shadow.camera.bottom = -3;
+      scene.add(sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(8, 64),
+        new THREE.MeshStandardMaterial({ color: 0x82ad67, roughness: 1 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const tree = new THREE.Group();
+      scene.add(tree);
+
+      const bark = new THREE.MeshStandardMaterial({
+        color: 0x705037,
+        roughness: 0.95
+      });
+      const barkDark = new THREE.MeshStandardMaterial({
+        color: 0x4f3828,
+        roughness: 1
+      });
+      const leaf = new THREE.MeshStandardMaterial({
+        color: 0x4f8d3e,
+        roughness: 0.9
+      });
+      const leafLight = new THREE.MeshStandardMaterial({
+        color: 0x73a84f,
+        roughness: 0.9
+      });
+
+      function addMesh(geometry, material, position, rotation, scale = [1, 1, 1]) {
+        const part = new THREE.Mesh(geometry, material);
+        part.position.set(...position);
+        part.rotation.set(...rotation);
+        part.scale.set(...scale);
+        part.castShadow = true;
+        part.receiveShadow = true;
+        tree.add(part);
+        return part;
+      }
+
+      // Gövde
+      addMesh(
+        new THREE.CylinderGeometry(0.72, 1.12, 5.8, 12),
+        bark,
+        [0, 2.9, 0],
+        [0, 0, -0.025],
+        [1, 1, 0.92]
+      );
+
+      // Dal gövdelerinden yayılmış ana dallar
+      const branches = [
+        [-1.05, 4.15, 0.0, -0.70, 0, 0.72],
+        [1.05, 4.45, 0.1, 0.68, 0, -0.72],
+        [-0.78, 5.15, 0.75, -0.48, 0.45, 0.38],
+        [0.72, 5.35, -0.58, 0.48, -0.42, -0.32],
+        [0.05, 5.65, 0.95, 0.12, 0.25, -0.08]
+      ];
+
+      for (const [x, y, z, rx, ry, rz] of branches) {
+        const length = y > 5 ? 2.1 : 2.35;
+        addMesh(
+          new THREE.CylinderGeometry(0.18, 0.34, length, 10),
+          bark,
+          [x, y, z],
+          [rx, ry, rz]
+        );
+      }
+
+      // Dallardaki ince sürgünler
+      const twigs = [
+        [-2.15, 5.05, 0.2, -0.18, 0.15, 0.85],
+        [2.18, 5.22, 0.15, 0.18, -0.15, -0.85],
+        [-1.42, 6.12, 1.02, -0.10, 0.2, 0.55],
+        [1.48, 6.28, -0.82, 0.12, -0.2, -0.55],
+        [0.15, 6.62, 1.38, 0, 0.1, -0.15]
+      ];
+
+      for (const [x, y, z, rx, ry, rz] of twigs) {
+        addMesh(
+          new THREE.CylinderGeometry(0.055, 0.13, 1.35, 8),
+          barkDark,
+          [x, y, z],
+          [rx, ry, rz]
+        );
+      }
+
+      // Düğümlü tepe ve çok katmanlı taç
+      addMesh(new THREE.SphereGeometry(0.78, 16, 12), bark, [0, 5.72, 0], [0, 0, 0]);
+
+      const crownGroups = [
+        [-1.85, 5.45, 0.15, 1.35, leaf],
+        [1.75, 5.62, 0.05, 1.38, leaf],
+        [-0.85, 6.35, 0.65, 1.48, leafLight],
+        [0.82, 6.42, -0.48, 1.5, leaf],
+        [-0.15, 7.15, 0.18, 1.58, leafLight],
+        [-1.55, 6.55, -0.7, 1.18, leaf],
+        [1.42, 6.58, 0.72, 1.2, leafLight],
+        [0.15, 5.72, 1.25, 1.12, leaf],
+        [-0.12, 5.85, -1.25, 1.16, leafLight]
+      ];
+
+      for (const [x, y, z, size, material] of crownGroups) {
+        addMesh(
+          new THREE.IcosahedronGeometry(size, 2),
+          material,
+          [x, y, z],
+          [Math.random() * 0.25, Math.random() * Math.PI, Math.random() * 0.25],
+          [1.15, 0.9, 1]
+        );
+      }
+
+      // Uçlara küçük yaprak kümeleri
+      for (let i = 0; i < 38; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 0.8 + Math.random() * 2.15;
+        const y = 5.15 + Math.random() * 2.25;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius * 0.72;
+        addMesh(
+          new THREE.IcosahedronGeometry(0.16 + Math.random() * 0.16, 1),
+          i % 3 === 0 ? leafLight : leaf,
+          [x, y, z],
+          [Math.random(), Math.random() * Math.PI, Math.random()]
+        );
+      }
+
+      // Çim parçacıkları
+      const grassMaterial = new THREE.MeshStandardMaterial({
+        color: 0x739e5d,
+        roughness: 1
+      });
+
+      for (let i = 0; i < 100; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 1.8 + Math.random() * 5.4;
+        const blade = addMesh(
+          new THREE.ConeGeometry(0.025, 0.15 + Math.random() * 0.18, 5),
+          grassMaterial,
+          [Math.cos(angle) * radius, 0.09, Math.sin(angle) * radius],
+          [0, Math.random() * Math.PI, (Math.random() - 0.5) * 0.25]
+        );
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+    </script>
+  </body>
+</html>

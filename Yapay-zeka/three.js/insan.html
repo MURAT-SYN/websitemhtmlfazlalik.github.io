@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three.js İnsan</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #b9d8ef;
+        font-family: Arial, sans-serif;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .label {
+        position: fixed;
+        left: 18px;
+        bottom: 16px;
+        color: white;
+        font-size: 14px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        user-select: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="label">Fareyi sürükle: dönüştür · Tekerlek: yakınlaştır</div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xb9d8ef);
+      scene.fog = new THREE.Fog(0xb9d8ef, 12, 24);
+
+      const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(5.5, 4.2, 8);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 2.7, 0);
+      controls.enableDamping = true;
+      controls.minDistance = 5;
+      controls.maxDistance = 16;
+      controls.update();
+
+      scene.add(new THREE.HemisphereLight(0xddeeff, 0x7a5b42, 2));
+
+      const sun = new THREE.DirectionalLight(0xfff1d6, 3);
+      sun.position.set(-5, 8, 6);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.left = -6;
+      sun.shadow.camera.right = 6;
+      sun.shadow.camera.top = 8;
+      sun.shadow.camera.bottom = -2;
+      scene.add(sun);
+
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(7, 64),
+        new THREE.MeshStandardMaterial({ color: 0x8ebd78, roughness: 1 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const person = new THREE.Group();
+      person.position.y = 0.05;
+      scene.add(person);
+
+      const skin = new THREE.MeshStandardMaterial({ color: 0xb96f45, roughness: 0.75 });
+      const shirt = new THREE.MeshStandardMaterial({ color: 0x4b75a3, roughness: 0.9 });
+      const pants = new THREE.MeshStandardMaterial({ color: 0x30343b, roughness: 0.95 });
+      const shoe = new THREE.MeshStandardMaterial({ color: 0x24201d, roughness: 0.8 });
+      const hair = new THREE.MeshStandardMaterial({ color: 0x24130d, roughness: 0.9 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x191919, roughness: 0.7 });
+
+      function mesh(geometry, material, position, cast = true) {
+        const part = new THREE.Mesh(geometry, material);
+        part.position.set(...position);
+        part.castShadow = cast;
+        part.receiveShadow = true;
+        person.add(part);
+        return part;
+      }
+
+      // Ayaklar
+      const leftShoe = mesh(new THREE.BoxGeometry(0.62, 0.28, 1.05), shoe, [-0.48, 0.22, 0.12]);
+      const rightShoe = mesh(new THREE.BoxGeometry(0.62, 0.28, 1.05), shoe, [0.48, 0.22, 0.12]);
+      leftShoe.rotation.x = -0.02;
+      rightShoe.rotation.x = -0.02;
+
+      // Bacaklar
+      mesh(new THREE.CapsuleGeometry(0.26, 1.25, 8, 16), pants, [-0.48, 1.28, 0]);
+      mesh(new THREE.CapsuleGeometry(0.26, 1.25, 8, 16), pants, [0.48, 1.28, 0]);
+
+      // Gövde
+      const torso = mesh(
+        new THREE.CapsuleGeometry(0.74, 1.15, 10, 20),
+        shirt,
+        [0, 3.08, 0]
+      );
+      torso.scale.set(1, 1.0, 0.55);
+
+      // Boyun
+      mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.38, 24), skin, [0, 4.12, 0]);
+
+      // Baş
+      const head = mesh(new THREE.SphereGeometry(0.72, 32, 24), skin, [0, 4.75, 0]);
+      head.scale.set(0.86, 1.08, 0.86);
+
+      // Kulaklar
+      mesh(new THREE.SphereGeometry(0.16, 16, 12), skin, [-0.67, 4.72, 0]);
+      mesh(new THREE.SphereGeometry(0.16, 16, 12), skin, [0.67, 4.72, 0]);
+
+      // Saç
+      const hairCap = mesh(new THREE.SphereGeometry(0.74, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.58), hair, [0, 4.9, 0]);
+      hairCap.scale.set(0.88, 1.05, 0.88);
+
+      // Gözler
+      const eyeGeometry = new THREE.SphereGeometry(0.075, 16, 10);
+      const leftEye = mesh(eyeGeometry, dark, [-0.25, 4.78, 0.61]);
+      const rightEye = mesh(eyeGeometry, dark, [0.25, 4.78, 0.61]);
+      leftEye.scale.set(1, 0.7, 0.45);
+      rightEye.scale.set(1, 0.7, 0.45);
+
+      // Burun
+      const nose = mesh(new THREE.ConeGeometry(0.09, 0.22, 12), skin, [0, 4.61, 0.68]);
+      nose.rotation.x = Math.PI / 2;
+
+      // Dudaklar
+      mesh(new THREE.CapsuleGeometry(0.055, 0.18, 5, 12), new THREE.MeshStandardMaterial({ color: 0x7d3f31 }), [0, 4.38, 0.64]);
+
+      // Kollar
+      const leftArm = mesh(new THREE.CapsuleGeometry(0.22, 1.35, 8, 16), skin, [-1.05, 3.05, 0]);
+      const rightArm = mesh(new THREE.CapsuleGeometry(0.22, 1.35, 8, 16), skin, [1.05, 3.05, 0]);
+      leftArm.rotation.z = -0.09;
+      rightArm.rotation.z = 0.09;
+
+      // Kollarda kısa gömlek üslubu
+      mesh(new THREE.CapsuleGeometry(0.25, 0.62, 8, 16), shirt, [-0.93, 3.55, 0]).rotation.z = -0.12;
+      mesh(new THREE.CapsuleGeometry(0.25, 0.62, 8, 16), shirt, [0.93, 3.55, 0]).rotation.z = 0.12;
+
+      // Eller
+      mesh(new THREE.SphereGeometry(0.26, 20, 12), skin, [-1.15, 2.12, 0]).scale.set(0.78, 1.12, 0.55);
+      mesh(new THREE.SphereGeometry(0.26, 20, 12), skin, [1.15, 2.12, 0]).scale.set(0.78, 1.12, 0.55);
+
+      // Çim parçacıkları
+      const grassMaterial = new THREE.MeshStandardMaterial({ color: 0x739e5d, roughness: 1 });
+      for (let i = 0; i < 80; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2 + Math.random() * 4.3;
+        const blade = mesh(
+          new THREE.ConeGeometry(0.025, 0.18 + Math.random() * 0.18, 5),
+          grassMaterial,
+          [Math.cos(angle) * radius, 0.09, Math.sin(angle) * radius]
+        );
+        blade.rotation.z = (Math.random() - 0.5) * 0.25;
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+
+      addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+    </script>
+  </body>
+</html>
